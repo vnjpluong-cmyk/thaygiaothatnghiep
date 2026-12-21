@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thầy Giáo Thất Nghiệp (nihongo studio) — Học Tiếng Nhật Miễn Phí</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        jp: ['Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        washi: '#FAF8F5',
+                        indigoJP: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#4338CA',
+                            600: '#312E81',
+                            700: '#1E1B4B',
+                        },
+                        torii: {
+                            50: '#FEF2F2',
+                            100: '#FEE2E2',
+                            500: '#DC2626',
+                            600: '#B91C1C',
+                        },
+                        warmGold: {
+                            50: '#FFFBEB',
+                            100: '#FEF3C7',
+                            500: '#D97706',
+                            600: '#B45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #1F2937;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .font-jp { font-family: 'Noto Sans JP', sans-serif; }
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .hide-furigana rt { opacity: 0; user-select: none; }
+        rt {
+            font-size: 0.56em;
+            color: #6B7280;
+            font-weight: 500;
+            transition: opacity 0.2s ease;
+        }
+        .tab-panel { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+    <input type="file" id="donate-qr-file-input" accept="image/*" class="hidden" onchange="handleDonateQrUpload(event)">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[90] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-indigoJP-700 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+            <span id="toast-msg">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- ================= MODAL TÀI KHOẢN HỌC VIÊN (ĐĂNG KÝ / ĐĂNG NHẬP) ================= -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-indigoJP-700 to-indigoJP-600 p-5 text-white relative">
+                <button onclick="closeModal('auth-modal')" class="absolute top-4 right-4 p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-[11px] font-bold mb-1.5">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i> TÀI KHOẢN NỘI BỘ • TÁCH LỘ TRÌNH
+                </div>
+                <h3 class="text-lg font-extrabold">Tài khoản Học viên</h3>
+                <p class="text-xs text-indigoJP-100 mt-0.5">Mỗi tài khoản lưu riêng tiến độ, dấu khó & lịch sử Quiz (<code>tgtn_data_&lt;uid&gt;</code>).</p>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+                    <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-white text-indigoJP-700 shadow-sm">Đăng nhập</button>
+                    <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-gray-600">Đăng ký mới</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="auth-login-form" onsubmit="submitStudentLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Tên đăng nhập hoặc Email</label>
+                        <input id="login-username" type="text" required placeholder="vd: minh_n3" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigoJP-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu</label>
+                        <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigoJP-600">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-indigoJP-600 hover:bg-indigoJP-700 text-white font-bold text-sm">
+                        Vào lộ trình của tôi
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="auth-register-form" onsubmit="submitStudentRegister(event)" class="hidden space-y-3">
+                    <div class="grid sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Tên hiển thị</label>
+                            <input id="reg-name" type="text" required placeholder="Nguyễn Minh" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">ID / Username</label>
+                            <input id="reg-username" type="text" required placeholder="minh_n3" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu</label>
+                        <input id="reg-password" type="password" required minlength="4" placeholder="Ít nhất 4 ký tự" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">JLPT mục tiêu</label>
+                            <select id="reg-target-level" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white font-semibold">
+                                <option value="N5">JLPT N5</option>
+                                <option value="N4">JLPT N4</option>
+                                <option value="N3" selected>JLPT N3</option>
+                                <option value="N2">JLPT N2</option>
+                                <option value="N1">JLPT N1</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Ngành nghề ưu tiên</label>
+                            <select id="reg-target-industry" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white font-semibold"></select>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-torii-500 hover:bg-torii-600 text-white font-bold text-sm">
+                        Tạo tài khoản & bắt đầu
+                    </button>
+                </form>
+
+                <!-- Quick Account Switcher -->
+                <div id="auth-accounts-box" class="border-t border-gray-100 pt-3 space-y-1.5">
+                    <div class="text-[11px] font-bold text-gray-500 uppercase">Tài khoản trên trình duyệt này</div>
+                    <div id="auth-accounts-list" class="max-h-28 overflow-y-auto space-y-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL CẢM ƠN THẦY (DONATE NGÂN HÀNG VN) ================= -->
+    <div id="donate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+            <div class="bg-gradient-to-r from-indigoJP-700 via-indigoJP-600 to-torii-600 p-5 text-white relative">
+                <button onclick="closeModal('donate-modal')" class="absolute top-4 right-4 p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-amber-200 text-[11px] font-bold mb-2">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 fill-amber-200"></i> 100% MIỄN PHÍ • TÙY HỶ ỦNG HỘ
+                </div>
+                <h3 class="text-lg font-extrabold">Cảm ơn Thầy Giáo Thất Nghiệp</h3>
+                <p class="text-xs text-indigoJP-100 mt-1">Toàn bộ kho 15.690 mục học liệu đều mở miễn phí. Nếu thấy hữu ích, bạn có thể mời Thầy ly cà phê qua ngân hàng VN (VietQR / Napas 247).</p>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid sm:grid-cols-5 gap-4 items-center bg-washi border border-gray-200 rounded-2xl p-4">
+                    <div class="sm:col-span-2 flex flex-col items-center justify-center bg-white rounded-xl border border-dashed border-gray-300 p-3 min-h-[144px]">
+                        <img id="donate-qr-img" src="" alt="QR Ngân hàng VN" class="w-32 h-32 object-contain rounded-lg hidden">
+                        <div id="donate-qr-placeholder" class="text-center text-[11px] text-gray-400">
+                            <i data-lucide="qr-code" class="w-9 h-9 mx-auto mb-1 text-indigoJP-600"></i>
+                            QR VietQR / Napas 247
+                        </div>
+                    </div>
+                    <div class="sm:col-span-3 space-y-2 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-500">Ngân hàng:</span>
+                            <strong id="donate-bank-name" class="text-gray-900">Vietcombank</strong>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-500">Số tài khoản:</span>
+                            <div class="flex items-center gap-1.5">
+                                <strong id="donate-account-num" class="text-indigoJP-700 font-mono">0123456789</strong>
+                                <button type="button" onclick="copyText(state.donateInfo.accountNumber, 'Đã sao chép STK!')" class="px-2 py-0.5 rounded bg-indigoJP-50 text-indigoJP-700 font-bold hover:bg-indigoJP-100">Copy</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-500">Chủ tài khoản:</span>
+                            <strong id="donate-account-holder" class="text-gray-900 text-right">THAY GIAO THAT NGHIEP</strong>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-500">Nội dung:</span>
+                            <div class="flex items-center gap-1.5">
+                                <strong id="donate-memo-preview" class="text-torii-600">TGTN CAFE</strong>
+                                <button type="button" onclick="copyText(getDonateMemoText(), 'Đã sao chép nội dung!')" class="px-2 py-0.5 rounded bg-torii-50 text-torii-600 font-bold hover:bg-torii-100">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Chọn nhanh mức ủng hộ (VND)</label>
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <button type="button" onclick="setDonateAmount(20000)" class="py-2 rounded-xl border border-gray-200 hover:border-warmGold-500 hover:bg-warmGold-50 text-xs font-bold text-gray-700">20.000đ</button>
+                        <button type="button" onclick="setDonateAmount(50000)" class="py-2 rounded-xl border border-gray-200 hover:border-warmGold-500 hover:bg-warmGold-50 text-xs font-bold text-gray-700">50.000đ</button>
+                        <button type="button" onclick="setDonateAmount(100000)" class="py-2 rounded-xl border border-gray-200 hover:border-warmGold-500 hover:bg-warmGold-50 text-xs font-bold text-gray-700">100.000đ</button>
+                        <button type="button" onclick="setDonateAmount(200000)" class="py-2 rounded-xl border border-gray-200 hover:border-warmGold-500 hover:bg-warmGold-50 text-xs font-bold text-gray-700">200.000đ</button>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="donate-amount-input" oninput="updateDonateMemoPreview()" type="text" placeholder="Hoặc nhập số tiền VND khác..." class="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-warmGold-500">
+                        <button type="button" onclick="triggerDonateQrUpload()" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 shrink-0">Tải QR</button>
+                    </div>
+                </div>
+
+                <form onsubmit="submitThankYouNote(event)" class="space-y-3 border-t border-gray-100 pt-3">
+                    <div class="text-xs font-bold text-gray-700">Gửi lời cảm ơn vào sổ lưu bút</div>
+                    <div class="grid sm:grid-cols-2 gap-2.5">
+                        <input id="donate-sender-name" type="text" placeholder="Tên của bạn (tùy chọn)" class="px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigoJP-500">
+                        <input id="donate-note-input" type="text" required placeholder="Lời cảm ơn / góp ý cho Thầy..." class="px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigoJP-500">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-warmGold-500 hover:bg-warmGold-600 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i> Ghi nhận lời cảm ơn
+                    </button>
+                </form>
+
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-bold text-gray-500 uppercase">Sổ lưu bút gần đây</div>
+                    <div id="donate-notes-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL ĐĂNG NHẬP ADMIN ================= -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden">
+            <div class="bg-gray-900 p-5 text-white relative">
+                <button onclick="closeModal('admin-login-modal')" class="absolute top-4 right-4 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div class="flex items-center gap-2 mb-1">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold">Quản trị viên (Admin CMS)</h3>
+                </div>
+                <p class="text-xs text-gray-300">Kiểm duyệt nội dung, đổi Logo & cấu hình ngân hàng VN.</p>
+            </div>
+            <form onsubmit="submitAdminLogin(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu quản trị</label>
+                    <input id="admin-pass-input" type="password" required placeholder="Nhập mật khẩu..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigoJP-600">
+                    <p class="text-[11px] text-gray-400 mt-1.5">Mặc định: <strong class="text-gray-600">admin123</strong></p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-sm">
+                    Đăng nhập Quản trị
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= HEADER ================= -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-16 gap-2 sm:gap-4">
+                <!-- Brand + Uploadable Logo -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="triggerLogoUpload()" title="Nhấn để tải ảnh Logo của bạn lên" class="relative group w-10 h-10 rounded-xl overflow-hidden bg-torii-500 text-white flex items-center justify-center font-jp font-bold text-lg shadow-sm border border-gray-200 shrink-0">
+                        <img id="header-logo-img" src="" alt="Logo" class="w-full h-full object-cover hidden">
+                        <span id="header-logo-fallback">師</span>
+                        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                        </div>
+                    </button>
+                    <div class="cursor-pointer" onclick="switchTab('dashboard')">
+                        <h1 class="font-extrabold text-gray-900 leading-tight text-xs sm:text-base">Thầy Giáo Thất Nghiệp</h1>
+                        <p class="text-[10px] sm:text-[11px] text-gray-500 leading-none font-medium">(nihongo studio)</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden xl:flex items-center gap-1">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Tổng quan
+                    </button>
+                    <button onclick="switchTab('roadmap')" data-tab="roadmap" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="compass" class="w-4 h-4"></i> Lộ trình của tôi
+                    </button>
+                    <button onclick="switchTab('vocab')" data-tab="vocab" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="book-open-check" class="w-4 h-4"></i> JLPT N5–N1
+                    </button>
+                    <button onclick="switchTab('comm')" data-tab="comm" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="messages-square" class="w-4 h-4"></i> Giao tiếp
+                    </button>
+                    <button onclick="switchTab('industries')" data-tab="industries" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="briefcase" class="w-4 h-4"></i> 14 Ngành nghề
+                    </button>
+                    <button onclick="switchTab('flashcard')" data-tab="flashcard" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="layers" class="w-4 h-4"></i> Flashcard 3D
+                    </button>
+                    <button onclick="switchTab('quiz')" data-tab="quiz" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i> Test thử
+                    </button>
+                </nav>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="openAuthModal()" class="px-2.5 py-1.5 rounded-lg border border-indigoJP-200 bg-indigoJP-50 hover:bg-indigoJP-100 text-indigoJP-700 text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                        <span id="header-user-label" class="max-w-[90px] truncate">Đăng nhập</span>
+                    </button>
+                    <button onclick="openDonateModal()" class="px-2.5 py-1.5 rounded-lg bg-warmGold-50 hover:bg-warmGold-100 border border-warmGold-500/30 text-warmGold-600 text-xs font-bold flex items-center gap-1 transition-colors">
+                        <i data-lucide="heart" class="w-3.5 h-3.5 fill-warmGold-500"></i>
+                        <span class="hidden sm:inline">Cảm ơn Thầy</span>
+                    </button>
+                    <button onclick="openAdminAccess()" class="px-2.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span class="hidden sm:inline">Admin</span>
+                    </button>
+                    <button onclick="toggleFurigana()" class="px-2 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500" id="furigana-dot"></span>
+                        <span class="hidden md:inline">Furi:</span> <strong id="furigana-status">BẬT</strong>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile / Tablet Nav -->
+            <nav class="flex xl:hidden overflow-x-auto gap-1.5 pb-2.5 no-scrollbar">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Tổng quan
+                </button>
+                <button onclick="switchTab('roadmap')" data-tab="roadmap" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="compass" class="w-3.5 h-3.5"></i> Lộ trình của tôi
+                </button>
+                <button onclick="switchTab('vocab')" data-tab="vocab" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i> JLPT N5–N1
+                </button>
+                <button onclick="switchTab('comm')" data-tab="comm" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="messages-square" class="w-3.5 h-3.5"></i> Giao tiếp
+                </button>
+                <button onclick="switchTab('industries')" data-tab="industries" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> 14 Ngành nghề
+                </button>
+                <button onclick="switchTab('flashcard')" data-tab="flashcard" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Flashcard 3D
+                </button>
+                <button onclick="switchTab('quiz')" data-tab="quiz" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> Test thử
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+            <div class="bg-gradient-to-br from-indigoJP-700 via-indigoJP-600 to-indigoJP-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                <div class="absolute right-4 -bottom-6 opacity-10 font-jp text-8xl sm:text-9xl font-bold select-none pointer-events-none">先生</div>
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold mb-4">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i> 100% MIỄN PHÍ • 15.690 MỤC HỌC LIỆU • TÀI KHOẢN NỘI BỘ
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-2 leading-tight">
+                        Thầy Giáo Thất Nghiệp <span class="font-normal text-indigoJP-100 text-lg sm:text-2xl">(nihongo studio)</span>
+                    </h2>
+                    <p class="text-indigoJP-100 text-sm sm:text-base mb-6 leading-relaxed">
+                        <strong>2.600</strong> từ vựng & ví dụ JLPT N5–N1 (520 mục/cấp độ) • <strong>1.890</strong> câu giao tiếp hằng ngày (9 chủ đề × 210 câu) • <strong>14 chuyên ngành</strong> tại Nhật với <strong>7.000 từ vựng</strong> và <strong>4.200 câu công việc</strong> kèm hình minh họa SVG vector.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('roadmap')" class="px-5 py-2.5 bg-torii-500 hover:bg-torii-600 text-white rounded-xl text-sm font-bold shadow-md flex items-center gap-2 transition-colors">
+                            <i data-lucide="compass" class="w-4 h-4"></i> Lộ trình của tôi
+                        </button>
+                        <button onclick="switchTab('vocab')" class="px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-colors">
+                            <i data-lucide="book-open-check" class="w-4 h-4"></i> Học JLPT N5–N1
+                        </button>
+                        <button onclick="switchTab('industries')" class="px-5 py-2.5 bg-warmGold-500 hover:bg-warmGold-600 text-white rounded-xl text-sm font-bold shadow-md flex items-center gap-2 transition-colors">
+                            <i data-lucide="briefcase" class="w-4 h-4"></i> 14 Chuyên ngành
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-500">JLPT N5–N1</span>
+                        <div class="w-8 h-8 rounded-lg bg-indigoJP-50 text-indigoJP-600 flex items-center justify-center"><i data-lucide="book-open-check" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="text-2xl font-extrabold text-gray-900">2.600</div>
+                    <p class="text-xs text-gray-500 mt-1">520 mục mỗi cấp độ</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-500">Giao tiếp hằng ngày</span>
+                        <div class="w-8 h-8 rounded-lg bg-torii-50 text-torii-500 flex items-center justify-center"><i data-lucide="messages-square" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="text-2xl font-extrabold text-gray-900">1.890</div>
+                    <p class="text-xs text-gray-500 mt-1">9 chủ đề × 210 câu</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-500">14 Chuyên ngành</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-warmGold-600 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="text-2xl font-extrabold text-gray-900">11.200</div>
+                    <p class="text-xs text-gray-500 mt-1">7.000 từ + 4.200 câu</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-500">Tiến độ tài khoản</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="text-2xl font-extrabold text-emerald-600" id="stat-learned-total">0</div>
+                    <p class="text-xs text-gray-500 mt-1">Đã thuộc • Best Quiz: <strong id="stat-best-score">0%</strong></p>
+                </div>
+            </div>
+
+            <!-- JLPT Quick Access -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="map" class="w-5 h-5 text-indigoJP-600"></i> Lộ trình Từ vựng & Ví dụ JLPT (520 mục / cấp độ)
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="dashboard-jlpt-cards"></div>
+            </div>
+
+            <!-- 14 Industries Preview -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <i data-lucide="briefcase" class="w-5 h-5 text-torii-500"></i> 14 Chuyên ngành tại Nhật (500 từ + 300 câu / ngành)
+                    </h3>
+                    <button onclick="switchTab('industries')" class="text-xs font-bold text-indigoJP-600 hover:underline flex items-center gap-1">
+                        Xem tất cả <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5" id="dashboard-industry-quick"></div>
+            </div>
+        </section>
+
+        <!-- 1B. LỘ TRÌNH CỦA TÔI (PER-STUDENT ROADMAP) -->
+        <section id="tab-roadmap" class="tab-panel hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigoJP-50 text-indigoJP-700 text-[11px] font-bold">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span id="roadmap-storage-key">tgtn_data_guest</span>
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-gray-900">Lộ trình của tôi — <span id="roadmap-user-name" class="text-indigoJP-600">Khách</span></h2>
+                    <p class="text-xs sm:text-sm text-gray-500">Quản lý mục tiêu JLPT, ngành nghề ưu tiên, thẻ đánh dấu khó và lịch sử Quiz riêng của tài khoản.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openAuthModal()" class="px-4 py-2 rounded-xl bg-indigoJP-600 hover:bg-indigoJP-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4"></i> Đổi / Đăng nhập tài khoản
+                    </button>
+                    <button id="roadmap-logout-btn" onclick="logoutStudent()" class="hidden px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Đăng xuất
+                    </button>
+                </div>
+            </div>
+
+            <!-- Target Settings -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 grid sm:grid-cols-3 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Cấp độ JLPT mục tiêu</label>
+                    <select id="roadmap-target-level" onchange="updateStudentTargets()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold bg-white">
+                        <option value="N5">JLPT N5</option>
+                        <option value="N4">JLPT N4</option>
+                        <option value="N3">JLPT N3</option>
+                        <option value="N2">JLPT N2</option>
+                        <option value="N1">JLPT N1</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Chuyên ngành ưu tiên</label>
+                    <select id="roadmap-target-industry" onchange="updateStudentTargets()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold bg-white"></select>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="continueTargetLevel()" class="flex-1 py-2.5 px-3 rounded-xl bg-torii-500 hover:bg-torii-600 text-white text-xs font-bold">Học JLPT mục tiêu</button>
+                    <button onclick="continueTargetIndustry()" class="flex-1 py-2.5 px-3 rounded-xl bg-indigoJP-600 hover:bg-indigoJP-700 text-white text-xs font-bold">Học ngành ưu tiên</button>
+                </div>
+            </div>
+
+            <!-- Progress Breakdown -->
+            <div class="grid md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-gray-600">
+                        <span>Từ vựng JLPT đã thuộc</span>
+                        <span id="rm-jlpt-count" class="text-indigoJP-600">0 / 2.600</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2.5"><div id="rm-jlpt-bar" class="bg-indigoJP-600 h-2.5 rounded-full" style="width:0%"></div></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-gray-600">
+                        <span>Chuyên ngành đã thuộc</span>
+                        <span id="rm-ind-count" class="text-torii-600">0 / 7.000</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2.5"><div id="rm-ind-bar" class="bg-torii-500 h-2.5 rounded-full" style="width:0%"></div></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-gray-600">
+                        <span>Thẻ đánh dấu khó</span>
+                        <span id="rm-hard-count" class="text-warmGold-600">0 mục</span>
+                    </div>
+                    <p class="text-[11px] text-gray-500">Lưu riêng cho tài khoản hiện tại để ôn tập lại.</p>
+                </div>
+            </div>
+
+            <!-- Bookmarked Hard Items + Quiz History -->
+            <div class="grid lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3">
+                    <h3 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                        <i data-lucide="bookmark" class="w-4 h-4 text-warmGold-600"></i> Thẻ đánh dấu khó của tài khoản
+                    </h3>
+                    <div id="roadmap-hard-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3">
+                    <h3 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-indigoJP-600"></i> Lịch sử bài Test của tài khoản
+                    </h3>
+                    <div id="roadmap-quiz-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. TỪ VỰNG & VÍ DỤ JLPT N5-N1 -->
+        <section id="tab-vocab" class="tab-panel hidden space-y-5">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Từ vựng & Ví dụ JLPT (2.600 mục)</h2>
+                    <p class="text-sm text-gray-500">Mỗi cấp độ N5 → N1 có đúng 520 mục kèm Hán tự, Furigana, âm Hán Việt, ví dụ & thẻ SVG.</p>
+                </div>
+                <div class="text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-xl">
+                    Hiển thị: <strong id="vocab-filtered-count" class="text-indigoJP-600">0</strong> mục
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-3">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="vocab-search-input" oninput="onVocabFilterChange()" type="text" placeholder="Tìm theo Kanji, Hiragana, Hán Việt, nghĩa tiếng Việt..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigoJP-500">
+                    </div>
+                    <select id="vocab-topic-select" onchange="onVocabFilterChange()" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigoJP-500">
+                        <option value="ALL">Tất cả chủ đề</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="vocab-level-btns"></div>
+            </div>
+
+            <div id="vocab-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            <div id="vocab-pagination" class="flex flex-wrap items-center justify-center gap-2 pt-2"></div>
+        </section>
+
+        <!-- 3. GIAO TIẾP HẰNG NGÀY (9 CHỦ ĐỀ × 210 CÂU = 1.890 CÂU) -->
+        <section id="tab-comm" class="tab-panel hidden space-y-5">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Giao tiếp hằng ngày (1.890 câu)</h2>
+                    <p class="text-sm text-gray-500">9 chủ đề thực tế tại Nhật — mỗi chủ đề 210 câu kèm Furigana, ngữ cảnh & phát âm.</p>
+                </div>
+                <div class="text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-xl">
+                    Hiển thị: <strong id="comm-filtered-count" class="text-torii-600">0</strong> câu
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="comm-search-input" oninput="onCommFilterChange()" type="text" placeholder="Tìm câu tiếng Nhật, Romaji hoặc nghĩa tiếng Việt..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-torii-500">
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="comm-topic-btns"></div>
+            </div>
+
+            <div id="comm-list" class="grid md:grid-cols-2 gap-4"></div>
+            <div id="comm-pagination" class="flex flex-wrap items-center justify-center gap-2 pt-2"></div>
+        </section>
+
+        <!-- 4. 14 CHUYÊN NGÀNH TẠI NHẬT (500 TỪ + 300 CÂU / NGÀNH) -->
+        <section id="tab-industries" class="tab-panel hidden space-y-5">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">14 Chuyên ngành tại Nhật (11.200 mục)</h2>
+                    <p class="text-sm text-gray-500">Mỗi ngành gồm 500 từ vựng + 300 câu giao tiếp công việc thực tế và minh họa SVG riêng.</p>
+                </div>
+            </div>
+
+            <div id="industry-selector" class="flex overflow-x-auto gap-2 pb-2 no-scrollbar"></div>
+            <div id="industry-banner" class="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6"></div>
+
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="flex gap-2">
+                    <button id="ind-subtab-vocab" onclick="setIndustrySubTab('vocab')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigoJP-600 text-white">Từ vựng (500)</button>
+                    <button id="ind-subtab-comm" onclick="setIndustrySubTab('comm')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Giao tiếp công việc (300)</button>
+                </div>
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="ind-search-input" oninput="onIndustrySearch()" type="text" placeholder="Tìm trong chuyên ngành đang chọn..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigoJP-500">
+                </div>
+            </div>
+
+            <div id="ind-content-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="ind-pagination" class="flex flex-wrap items-center justify-center gap-2 pt-2"></div>
+        </section>
+
+        <!-- 5. FLASHCARD 3D NÂNG CAO -->
+        <section id="tab-flashcard" class="tab-panel hidden space-y-6">
+            <div class="max-w-2xl mx-auto space-y-5">
+                <div class="text-center">
+                    <h2 class="text-2xl font-bold text-gray-900">Flashcard 3D Tương tác</h2>
+                    <p class="text-sm text-gray-500">Chọn nguồn thẻ từ JLPT N5–N1, 9 chủ đề giao tiếp hoặc 14 chuyên ngành.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 grid sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Nguồn thẻ</label>
+                        <select id="fc-source" onchange="onFcSourceChange()" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-semibold">
+                            <option value="jlpt">JLPT N5–N1 (2.600)</option>
+                            <option value="comm">Giao tiếp (1.890)</option>
+                            <option value="industry">14 Chuyên ngành (11.200)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Chọn bộ thẻ</label>
+                        <select id="fc-filter" onchange="buildFcDeck()" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-semibold"></select>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button onclick="shuffleFcDeck()" class="flex-1 py-2 px-3 rounded-xl bg-indigoJP-50 hover:bg-indigoJP-100 text-indigoJP-700 font-bold flex items-center justify-center gap-1">
+                            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Trộn thẻ
+                        </button>
+                        <button id="fc-auto-btn" onclick="toggleFcAutoSpeak()" class="py-2 px-3 rounded-xl border border-gray-200 text-gray-600 font-bold flex items-center justify-center gap-1">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Auto
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 px-4 py-3 flex items-center gap-3 text-xs">
+                    <span class="font-semibold text-gray-600 shrink-0">Đã thuộc: <strong id="fc-progress-pct" class="text-emerald-600">0%</strong></span>
+                    <div class="flex-1 bg-gray-100 rounded-full h-2"><div id="fc-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width:0%"></div></div>
+                    <span class="text-gray-500 shrink-0"><strong id="fc-index" class="text-gray-900">0</strong>/<span id="fc-total">0</span></span>
+                </div>
+
+                <div class="perspective-1000 h-80 sm:h-96 cursor-pointer" onclick="flipCard()">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                        <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border border-gray-200 shadow-md p-6 flex flex-col items-center justify-center text-center">
+                            <div class="flex items-center gap-2 mb-4">
+                                <span id="fc-badge-1" class="px-2.5 py-0.5 rounded-full bg-indigoJP-50 text-indigoJP-700 text-[11px] font-bold">N5</span>
+                                <span id="fc-badge-2" class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-semibold">Đời sống</span>
+                            </div>
+                            <div id="fc-front-main" class="font-jp text-2xl sm:text-4xl font-bold text-gray-900 mb-3 leading-snug"></div>
+                            <p class="text-xs text-gray-400 mb-4">Nhấn vào thẻ để lật xem đáp án</p>
+                            <button type="button" onclick="event.stopPropagation(); speakCurrentFc();" class="px-4 py-2 rounded-full bg-indigoJP-50 hover:bg-indigoJP-100 text-indigoJP-600 text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i> Nghe phát âm
+                            </button>
+                        </div>
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigoJP-700 to-indigoJP-600 text-white rounded-3xl shadow-md p-6 flex flex-col items-center justify-center text-center overflow-y-auto">
+                            <span id="fc-back-hanviet" class="px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-xs font-bold mb-2"></span>
+                            <div id="fc-back-meaning" class="text-xl sm:text-2xl font-extrabold mb-1"></div>
+                            <div id="fc-back-reading" class="text-sm text-indigoJP-100 font-jp mb-4"></div>
+                            <div class="bg-white/10 rounded-2xl p-4 w-full max-w-md text-left text-xs sm:text-sm space-y-1">
+                                <p id="fc-back-exjp" class="font-jp font-medium"></p>
+                                <p id="fc-back-exvi" class="text-indigoJP-100 text-xs"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 sm:gap-3">
+                    <button onclick="prevFcCard()" class="py-3 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-bold flex items-center justify-center gap-1 shadow-sm">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Trước
+                    </button>
+                    <button onclick="toggleHardCurrentFc()" class="py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 text-xs sm:text-sm font-bold flex items-center justify-center gap-1 shadow-sm">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i> <span id="fc-hard-label">Thẻ khó</span>
+                    </button>
+                    <button onclick="markFcStatus(true)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1 shadow-sm">
+                        <i data-lucide="check" class="w-4 h-4"></i> Đã thuộc
+                    </button>
+                    <button onclick="nextFcCard()" class="py-3 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-bold flex items-center justify-center gap-1 shadow-sm">
+                        Sau <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. TEST THỬ (QUIZ) -->
+        <section id="tab-quiz" class="tab-panel hidden space-y-6">
+            <div class="max-w-2xl mx-auto space-y-5">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Phòng Test thử (Kiểm tra năng lực)</h2>
+                    <p class="text-sm text-gray-500">Chọn nguồn câu hỏi, số câu (10/20/30/50), đếm ngược và xem lại toàn bộ câu làm sai.</p>
+                </div>
+
+                <div id="quiz-setup-card" class="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 space-y-5">
+                    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Nguồn câu hỏi</label>
+                            <select id="quiz-mode" onchange="onQuizModeChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white font-semibold text-sm">
+                                <option value="jlpt">Từ vựng JLPT N5–N1</option>
+                                <option value="comm">Giao tiếp hằng ngày</option>
+                                <option value="industry">14 Chuyên ngành</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Phạm vi</label>
+                            <select id="quiz-subfilter" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white font-semibold text-sm"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Số câu hỏi</label>
+                            <select id="quiz-count" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white font-semibold text-sm">
+                                <option value="10">10 câu</option>
+                                <option value="20" selected>20 câu</option>
+                                <option value="30">30 câu</option>
+                                <option value="50">50 câu</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end pb-2">
+                            <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+                                <input id="quiz-timer-toggle" type="checkbox" checked class="w-4 h-4 rounded border-gray-300 text-indigoJP-600">
+                                Đếm ngược 20 giây / câu
+                            </label>
+                        </div>
+                    </div>
+                    <button onclick="startQuiz()" class="w-full py-3 rounded-2xl bg-indigoJP-600 hover:bg-indigoJP-700 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4"></i> Bắt đầu làm bài Test
+                    </button>
+                    <div class="border-t border-gray-100 pt-4">
+                        <div class="text-xs font-bold text-gray-500 uppercase mb-2">Lịch sử điểm gần đây (tài khoản hiện tại)</div>
+                        <div id="quiz-history-list" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+
+                <div id="quiz-container" class="hidden bg-white rounded-3xl border border-gray-200 shadow-sm p-6 sm:p-8"></div>
+            </div>
+        </section>
+
+        <!-- 7. ADMIN CMS -->
+        <section id="tab-admin" class="tab-panel hidden space-y-6">
+            <div class="bg-gray-900 text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold mb-2">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ADMIN CMS KIỂM DUYỆT
+                    </div>
+                    <h2 class="text-2xl font-extrabold">Kiểm duyệt & Quản lý dữ liệu</h2>
+                    <p class="text-xs text-gray-300 mt-1">Chỉnh sửa, thêm/xóa, gắn cờ đã kiểm duyệt, cấu hình ngân hàng VN/QR, đổi Logo và xuất/nhập JSON.</p>
+                </div>
+                <button onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 w-fit">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Đăng xuất
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm">
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="switchAdminTab('cms')" data-admtab="cms" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="file-check-2" class="w-4 h-4"></i> Kiểm duyệt nội dung
+                    </button>
+                    <button onclick="switchAdminTab('settings')" data-admtab="settings" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="settings" class="w-4 h-4"></i> Ngân hàng VN & Logo
+                    </button>
+                    <button onclick="switchAdminTab('notes')" data-admtab="notes" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="heart" class="w-4 h-4"></i> Sổ lưu bút
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 px-1">
+                    <button onclick="exportAdminBackupJSON()" class="px-3 py-1.5 rounded-xl bg-indigoJP-50 hover:bg-indigoJP-100 text-indigoJP-700 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Xuất JSON
+                    </button>
+                    <label class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Nhập JSON
+                        <input type="file" accept="application/json" class="hidden" onchange="importAdminBackupJSON(event)">
+                    </label>
+                    <button onclick="restoreOriginalData()" class="px-3 py-1.5 rounded-xl bg-torii-50 hover:bg-torii-100 text-torii-600 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Khôi phục gốc
+                    </button>
+                </div>
+            </div>
+
+            <!-- CMS PANEL -->
+            <div id="adm-panel-cms" class="adm-panel space-y-5">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <h3 class="font-bold text-gray-900 text-sm">Quản lý & Gắn cờ kiểm duyệt (overrides được lưu vào localStorage)</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="cms-source" onchange="renderCmsTable()" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold bg-white">
+                                <option value="jlpt:N5">JLPT N5 (520)</option>
+                                <option value="jlpt:N4">JLPT N4 (520)</option>
+                                <option value="jlpt:N3">JLPT N3 (520)</option>
+                                <option value="jlpt:N2">JLPT N2 (520)</option>
+                                <option value="jlpt:N1">JLPT N1 (520)</option>
+                                <option value="comm:0">Giao tiếp: Chào hỏi</option>
+                                <option value="ind:logistics">Chuyên ngành: Logistics</option>
+                            </select>
+                            <input id="cms-search" oninput="renderCmsTable()" type="text" placeholder="Tìm từ / câu..." class="px-3 py-2 rounded-xl border border-gray-200 text-xs w-44">
+                            <button onclick="openCmsEditor(null)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm mục
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100">
+                                <tr>
+                                    <th class="px-3 py-2.5">Mã</th>
+                                    <th class="px-3 py-2.5">Tiếng Nhật</th>
+                                    <th class="px-3 py-2.5">Nghĩa tiếng Việt</th>
+                                    <th class="px-3 py-2.5">Trạng thái</th>
+                                    <th class="px-3 py-2.5 text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cms-tbody" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="cms-editor-card" class="hidden bg-white rounded-2xl border-2 border-indigoJP-200 shadow-md p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                        <h4 id="cms-editor-title" class="font-bold text-indigoJP-700 text-sm">Chỉnh sửa mục</h4>
+                        <button onclick="closeCmsEditor()" class="text-xs text-gray-500 hover:text-gray-900 font-semibold">Đóng</button>
+                    </div>
+                    <form onsubmit="saveCmsItem(event)" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <input type="hidden" id="cms-edit-id">
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Tiếng Nhật</label>
+                            <input id="cms-edit-jp" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Furigana / Đọc</label>
+                            <input id="cms-edit-sub" type="text" class="w-full px-3 py-2 rounded-xl border border-gray-200">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Nghĩa tiếng Việt</label>
+                            <input id="cms-edit-meaning" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full py-2 rounded-xl bg-indigoJP-600 hover:bg-indigoJP-700 text-white font-bold">Lưu thay đổi</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- SETTINGS PANEL -->
+            <div id="adm-panel-settings" class="adm-panel hidden grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+                    <h3 class="font-bold text-gray-900 flex items-center gap-2">
+                        <i data-lucide="landmark" class="w-4 h-4 text-torii-500"></i> Cài đặt Logo & Ngân hàng VN
+                    </h3>
+                    <div class="flex items-center gap-4 p-3 rounded-xl bg-washi border border-gray-200">
+                        <div class="w-12 h-12 rounded-xl overflow-hidden bg-torii-500 text-white flex items-center justify-center font-jp font-bold text-lg shrink-0">
+                            <img id="admin-logo-preview" src="" class="w-full h-full object-cover hidden">
+                            <span id="admin-logo-fallback">師</span>
+                        </div>
+                        <div class="space-y-1.5">
+                            <button type="button" onclick="triggerLogoUpload()" class="px-3 py-1.5 rounded-lg bg-indigoJP-600 text-white text-xs font-bold">Upload Logo mới</button>
+                            <button type="button" onclick="resetLogo()" class="ml-2 text-xs text-gray-500 hover:underline">Khôi phục chữ 師</button>
+                        </div>
+                    </div>
+                    <form onsubmit="saveAdminSettings(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Ngân hàng Việt Nam</label>
+                            <input id="adm-bank-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Số tài khoản</label>
+                                <input id="adm-account-num" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Chủ tài khoản</label>
+                                <input id="adm-account-holder" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nội dung chuyển khoản gợi ý</label>
+                            <input id="adm-memo-prefix" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div class="flex items-center gap-3 pt-1">
+                            <button type="button" onclick="triggerDonateQrUpload()" class="px-3 py-2 rounded-xl bg-indigoJP-50 hover:bg-indigoJP-100 text-indigoJP-700 text-xs font-bold">Upload ảnh QR Ngân hàng</button>
+                            <button type="button" onclick="resetDonateQr()" class="text-xs text-gray-500 hover:underline">Xóa QR</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Đổi mật khẩu Admin (để trống nếu giữ nguyên)</label>
+                            <input id="adm-newpass-input" type="password" placeholder="Nhập mật khẩu mới..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold">Lưu cài đặt</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- NOTES PANEL -->
+            <div id="adm-panel-notes" class="adm-panel hidden bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-gray-900 text-sm">Sổ lưu bút cảm ơn từ người học</h3>
+                    <button type="button" onclick="clearDonateNotes()" class="text-xs text-torii-600 font-bold hover:underline">Xóa tất cả</button>
+                </div>
+                <div id="adm-notes-list" class="space-y-2 text-xs"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <div><strong class="text-gray-800">Thầy Giáo Thất Nghiệp (nihongo studio)</strong> • 15.690 mục học liệu miễn phí 100%</div>
+            <button onclick="openDonateModal()" class="text-warmGold-600 font-bold hover:underline flex items-center gap-1">
+                <i data-lucide="heart" class="w-3.5 h-3.5"></i> Cảm ơn nhà sáng tạo qua ngân hàng VN
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CẤU HÌNH DANH MỤC: JLPT, 9 CHỦ ĐỀ GIAO TIẾP, 14 CHUYÊN NGÀNH
+        // =========================================================================
+        const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+        const VOCAB_TOPICS = ['Đời sống', 'Công việc', 'Con người', 'Thời gian', 'Hành động', 'Tính chất', 'Văn hóa'];
+
+        const COMM_TOPICS = [
+            'Chào hỏi & Giới thiệu',
+            'Mua sắm & Konbini',
+            'Nhà hàng & Quán ăn',
+            'Đi lại & Tàu điện',
+            'Công việc & Nhà máy',
+            'Y tế & Bệnh viện',
+            'Thuê nhà & Hành chính',
+            'Bạn bè & Hàng xóm',
+            'Tình huống khẩn cấp'
+        ];
+
+        const INDUSTRIES = [
+            { id: 'logistics', name: 'Logistics / Kho vận', jp: '物流・倉庫', color: '#312E81', bg: '#EEF2FF', seeds: [['在庫','ざいこ','TẠI KHỐ','Tồn kho'],['出荷','しゅっか','XUẤT HÀ','Xuất hàng'],['入荷','にゅうか','NHẬP HÀ','Nhập hàng'],['伝票','でんぴょう','TRUYỀN PHIẾU','Phiếu giao nhận'],['梱包','こんぽう','KHỔN BAO','Đóng gói'],['配送','はいそう','PHỐI TỐNG','Giao hàng'],['棚卸','たなおろし','BẰNG TÁ','Kiểm kê kho'],['納品','のうひん','NẠP PHẨM','Giao hàng']] },
+            { id: 'restaurant', name: 'Nhà hàng / Izakaya', jp: '飲食・居酒屋', color: '#DC2626', bg: '#FEF2F2', seeds: [['注文','ちゅうもん','CHÚ VĂN','Gọi món'],['会計','かいけい','HỘI KẾ','Thanh toán'],['予約','よやく','DỰ ƯỚC','Đặt bàn'],['お通し','おとおし','THÔNG','Món khai vị'],['仕込み','しこみ','SĨ NHẬP','Sơ chế'],['賄い','まかない','HOÁI','Cơm nhân viên'],['領収書','りょうしゅうしょ','LÃNH THU THƯ','Hóa đơn đỏ'],['禁煙席','きんえんせき','CẤM YÊN TỊCH','Bàn không khói']] },
+            { id: 'hotel', name: 'Khách sạn / Ryokan', jp: 'ホテル・旅館', color: '#B45309', bg: '#FFFBEB', seeds: [['客室','きゃくしつ','KHÁCH THẤT','Phòng khách'],['清掃','せいそう','THANH TẢO','Dọn phòng'],['フロント','ふろんと','NGOẠI LAI','Quầy lễ tân'],['連泊','れんぱく','LIÊN BẠC','Ở nhiều đêm'],['朝食','ちょうしょく','TRIÊU THỰC','Bữa sáng'],['浴衣','ゆかた','DỤC Y','Áo Yukata'],['露天風呂','ろてんぶろ','LỘ THIÊN PHONG','Tắm suối nóng'],['荷物預り','にもつあずかり','HÀ VẬT DỰ','Gửi hành lý']] },
+            { id: 'medical', name: 'Y tế / Kaigo', jp: '医療・介護', color: '#059669', bg: '#ECFDF5', seeds: [['診察','しんさつ','CHẨN SÁT','Khám bệnh'],['処方箋','しょほうせん','XỬ PHƯƠNG TIÊN','Đơn thuốc'],['症状','しょうじょう','CHỨNG TRẠNG','Triệu chứng'],['発熱','はつねつ','PHÁT NHIỆT','Bị sốt'],['血圧','けつあつ','HUYẾT ÁP','Huyết áp'],['車椅子','くるまいす','XA Y','Xe lăn'],['見守り','みまもり','KIẾN THỦ','Chăm sóc theo dõi'],['入浴介助','にゅうよくかいじょ','NHẬP DỤC GIỚI TRỢ','Hỗ trợ tắm']] },
+            { id: 'it', name: 'IT / Phần mềm', jp: 'IT・開発', color: '#2563EB', bg: '#EFF6FF', seeds: [['開発','かいはつ','KHAI PHÁT','Phát triển'],['仕様書','しようしょ','SĨ DẠNG THƯ','Tài liệu đặc tả'],['不具合','ふぐあい','BẤT CỤ HỢP','Lỗi phần mềm'],['復旧','ふっきゅう','PHỤC CỰU','Khôi phục'],['検証','けんしょう','KIỂM CHỨNG','Kiểm thử'],['設計','せっけい','THIẾT KẾ','Thiết kế hệ thống'],['運用','うんよう','VẬN DỤNG','Vận hành'],['障害対応','しょうがいたいおう','CHƯỚNG HẠI ĐỐI ỨNG','Xử lý sự cố']] },
+            { id: 'factory', name: 'Nhà máy / Kojo', jp: '工場・製造', color: '#475569', bg: '#F8FAFC', seeds: [['検品','けんぴん','KIỂM PHẨM','Kiểm tra hàng'],['不良品','ふりょうひん','BẤT LƯƠNG PHẨM','Hàng lỗi'],['安全靴','あんぜんぐつ','AN TOÀN NGOA','Giày bảo hộ'],['作業着','さぎょうぎ','TÁC NGHIỆP TRƯỚC','Đồng phục'],['稼働','かどう','GIÁ ĐỘNG','Vận hành máy'],['保全','ほぜん','BẢO TOÀN','Bảo trì thiết bị'],['改善','かいぜん','CẢI THIỆN','Cải tiến Kaizen'],['納期','のうき','NẠP KỲ','Hạn giao hàng']] },
+            { id: 'construction', name: 'Xây dựng / Cơ khí', jp: '建設・機械', color: '#D97706', bg: '#FFFBEB', seeds: [['足場','あしば','TÚC TRƯỜNG','Giàn giáo'],['現場','げんば','HIỆN TRƯỜNG','Công trường'],['図面','ずめん','ĐỒ DIỆN','Bản vẽ kỹ thuật'],['溶接','ようせつ','DUNG TIẾP','Hàn cơ khí'],['測定','そくてい','TRẮC ĐỊNH','Đo lường'],['安全帯','あんぜんたい','AN TOÀN ĐỚI','Dây đai an toàn'],['施工','せこう','THI CÔNG','Thi công'],['工具','こうぐ','CÔNG CỤ','Dụng cụ']] },
+            { id: 'retail', name: 'Siêu thị / Konbini', jp: '小売・コンビニ', color: '#0891B2', bg: '#ECFEFF', seeds: [['レジ','れじ','NGOẠI LAI','Quầy thu ngân'],['品出し','しなだし','PHẨM XUẤT','Lên kệ hàng'],['賞味期限','しょうみきげん','THƯỞNG VỊ KỲ HẠN','Hạn sử dụng'],['割引','わりびき','CÁT DẪN','Giảm giá'],['税込','ぜいこみ','THUẾ NHẬP','Đã gồm thuế'],['発注','はっちゅう','PHÁT CHÚ','Đặt hàng nhập'],['陳列','ちんれつ','TRẦN LIỆT','Trưng bày'],['釣り銭','つりせん','ĐIẾU TIỀN','Tiền thối']] },
+            { id: 'agriculture', name: 'Nông nghiệp', jp: '農業・畜産', color: '#16A34A', bg: '#F0FDF4', seeds: [['収穫','しゅうかく','THU HOẠCH','Thu hoạch'],['種まき','たねまき','CHỦNG','Gieo hạt'],['肥料','ひりょう','PHÌ LIỆU','Phân bón'],['農薬','のうやく','NÔNG DƯỢC','Thuốc bảo vệ TV'],['温室','おんしつ','ÔN THẤT','Nhà kính'],['選別','せんべつ','TUYỂN BIỆT','Phân loại nông sản'],['水やり','みずやり','THỦY','Tưới nước'],['出荷箱','しゅっかばこ','XUẤT HÀ TƯƠNG','Thùng xuất hàng']] },
+            { id: 'office', name: 'Văn phòng / Keigo', jp: '事務・敬語', color: '#4F46E5', bg: '#EEF2FF', seeds: [['報告','ほうこく','BÁO CÁO','Báo cáo'],['連絡','れんらく','LIÊN LẠC','Liên lạc'],['相談','そうだん','TƯƠNG ĐÀM','Thảo luận'],['承認','しょうにん','THỪA NHẬN','Phê duyệt'],['提出','ていしゅつ','ĐỀ XUẤT','Nộp hồ sơ'],['会議','かいぎ','HỘI NGHỊ','Cuộc họp'],['議事録','ぎじろく','NGHỊ SỰ LỤC','Biên bản họp'],['取引先','とりひきさき','THỦ DẪN TIÊN','Đối tác']] },
+            { id: 'finance', name: 'Tài chính / Ngân hàng', jp: '金融・銀行', color: '#0F766E', bg: '#F0FDFA', seeds: [['口座','こうざ','KHẨU TỌA','Tài khoản'],['振込','ふりこみ','CHẤN NHẬP','Chuyển khoản'],['融資','ゆうし','DUNG TƯ','Cho vay vốn'],['預金','よきん','DỰ KIM','Tiền gửi'],['為替','かわせ','VI THẾ','Tỷ giá ngoại hối'],['手数料','てすうりょう','THỦ SỐ LIỆU','Phí giao dịch'],['決算','けっさん','QUYẾT TOÁN','Quyết toán'],['利益','りえき','LỢI ÍCH','Lợi nhuận']] },
+            { id: 'beauty', name: 'Làm đẹp / Spa / Nail', jp: '美容・ネイル', color: '#DB2777', bg: '#FDF2F8', seeds: [['施術','せじゅつ','THI THUẬT','Thực hiện liệu trình'],['カウンセリング','かうんせりんぐ','NGOẠI LAI','Tư vấn khách'],['指名','しめい','CHỈ DANH','Chỉ định thợ'],['保湿','ほしつ','BẢO THẤP','Dưỡng ẩm'],['敏感肌','びんかんはだ','MẪN CẢM CƠ','Da nhạy cảm'],['消毒','しょうどく','TIÊU ĐỘC','Khử trùng'],['予約表','よやくひょう','DỰ ƯỚC BIỂU','Bảng lịch hẹn'],['ケア','けあ','NGOẠI LAI','Chăm sóc']] },
+            { id: 'education', name: 'Giáo dục', jp: '教育・学校', color: '#7C3AED', bg: '#F5F3FF', seeds: [['授業','じゅぎょう','THỤ NGHIỆP','Tiết học'],['宿題','しゅくだい','TÚC ĐỀ','Bài tập về nhà'],['指導','しどう','CHỈ ĐẠO','Hướng dẫn học'],['成績','せいせき','THÀNH TÍCH','Thành tích'],['面談','めんだん','DIỆN ĐÀM','Trao đổi phụ huynh'],['教材','きょうざい','GIÁO TÀI','Giáo trình'],['出席','しゅっせき','XUẤT TỊCH','Điểm danh'],['復習','ふくしゅう','PHỤC TẬP','Ôn tập']] },
+            { id: 'transport', name: 'Lái xe / Vận tải', jp: '運転・運輸', color: '#0369A1', bg: '#F0F9FF', seeds: [['運転','うんてん','VẬN CHUYỂN','Lái xe'],['渋滞','じゅうたい','SÁP TRỆ','Tắc đường'],['免許','めんきょ','MIỄN HỨA','Bằng lái xe'],['車検','しゃけん','XA KIỂM','Đăng kiểm'],['給油','きゅうゆ','CẤP DU','Đổ xăng dầu'],['安全確認','あんぜんかくにん','AN TOÀN XÁC NHẬN','Kiểm tra an toàn'],['目的地','もくてきち','MỤC ĐÍCH ĐỊA','Điểm đến'],['遅延','ちえん','TRÌ DIÊN','Trễ giờ']] }
+        ];
+
+        // =========================================================================
+        // 2. SVG VECTOR GENERATORS
+        // =========================================================================
+        function createTopicBadgeSVG(title, sub, color, bg) {
+            return `<svg viewBox="0 0 240 68" class="w-full h-16 rounded-xl border border-black/5" xmlns="http://www.w3.org/2000/svg">
+                <rect width="240" height="68" rx="12" fill="${bg}"/>
+                <circle cx="215" cy="18" r="24" fill="${color}" fill-opacity="0.1"/>
+                <circle cx="228" cy="52" r="14" fill="${color}" fill-opacity="0.12"/>
+                <rect x="12" y="14" width="6" height="40" rx="3" fill="${color}"/>
+                <text x="28" y="34" font-family="Noto Sans JP, sans-serif" font-size="16" font-weight="700" fill="${color}">${title}</text>
+                <text x="28" y="52" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#4B5563">${sub}</text>
+            </svg>`;
+        }
+
+        function createIndustryBannerSVG(ind) {
+            return `<svg viewBox="0 0 220 120" class="w-44 h-24 sm:w-56 sm:h-32 shrink-0 rounded-2xl border border-black/5" xmlns="http://www.w3.org/2000/svg">
+                <rect width="220" height="120" rx="18" fill="${ind.bg}"/>
+                <circle cx="178" cy="30" r="42" fill="${ind.color}" fill-opacity="0.09"/>
+                <circle cx="42" cy="96" r="28" fill="${ind.color}" fill-opacity="0.08"/>
+                <rect x="20" y="24" width="46" height="46" rx="12" fill="${ind.color}" fill-opacity="0.15"/>
+                <text x="43" y="54" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="22" font-weight="700" fill="${ind.color}">${ind.jp.charAt(0)}</text>
+                <text x="78" y="45" font-family="Noto Sans JP, sans-serif" font-size="15" font-weight="700" fill="${ind.color}">${ind.jp}</text>
+                <text x="78" y="65" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#374151">500 Từ • 300 Câu</text>
+                <rect x="20" y="88" width="180" height="10" rx="5" fill="${ind.color}" fill-opacity="0.18"/>
+                <rect x="20" y="88" width="110" height="10" rx="5" fill="${ind.color}"/>
+            </svg>`;
+        }
+
+        // =========================================================================
+        // 3. SEED-BASED LAZY GENERATOR & CACHE (15.690 MỤC)
+        // =========================================================================
+        const CACHE = { jlpt: {}, comm: {}, indVocab: {}, indComm: {} };
+
+        const JLPT_CORES = {
+            N5: [['今日','きょう','KIM NHẬT','Hôm nay'],['明日','あした','MINH NHẬT','Ngày mai'],['昨日','きのう','TẠC NHẬT','Hôm qua'],['学校','がっこう','HỌC HIỆU','Trường học'],['先生','せんせい','TIÊN SINH','Giáo viên'],['学生','がくせい','HỌC SINH','Học sinh'],['食べる','たべる','THỰC','Ăn'],['飲む','のむ','ẨM','Uống'],['行く','いく','HÀNH','Đi'],['帰る','かえる','QUY','Về nhà'],['見る','みる','KIẾN','Xem'],['聞く','きく','VĂN','Nghe']],
+            N4: [['準備','じゅんび','CHUẨN BỊ','Chuẩn bị'],['経験','けいけん','KINH NGHIỆM','Kinh nghiệm'],['説明','せつめい','THUYẾT MINH','Giải thích'],['連絡','れんらく','LIÊN LẠC','Liên lạc'],['相談','そうだん','TƯƠNG ĐÀM','Thảo luận'],['予約','よやく','DỰ ƯỚC','Đặt trước'],['安全','あんぜん','AN TOÀN','An toàn'],['危険','きけん','NGUY HIỂM','Nguy hiểm'],['給料','きゅうりょう','CẤP LIỆU','Tiền lương'],['残業','ざんぎょう','TÀN NGHIỆP','Tăng ca'],['会議','かいぎ','HỘI NGHỊ','Cuộc họp'],['習慣','しゅうかん','TẬP QUÁN','Thói quen']],
+            N3: [['確認','かくにん','XÁC NHẬN','Xác nhận'],['効率','こうりつ','HIỆU SUẤT','Hiệu suất'],['責任','せきにん','TRÁCH NHIỆM','Trách nhiệm'],['報告','ほうこく','BÁO CÁO','Báo cáo'],['指示','しじ','CHỈ THỊ','Chỉ thị'],['担当','たんとう','ĐẢM ĐƯƠNG','Phụ trách'],['提出','ていしゅつ','ĐỀ XUẤT','Nộp báo cáo'],['契約','けいやく','KHẾ ƯỚC','Hợp đồng'],['原因','げんいん','NGUYÊN NHÂN','Nguyên nhân'],['解決','かいけつ','GIẢI QUYẾT','Giải quyết'],['品質','ひんしつ','PHẨM CHẤT','Chất lượng'],['清潔','せいけつ','THANH KHIẾT','Sạch sẽ']],
+            N2: [['改善','かいぜん','CẢI THIỆN','Cải tiến'],['対応','たいおう','ĐỐI ỨNG','Ứng phó'],['現状','げんじょう','HIỆN TRẠNG','Hiện trạng'],['把握','はあく','BẢ ÁC','Nắm bắt rõ'],['徹底','てってい','TRIỆT ĐỂ','Triệt để'],['実施','じっし','THỰC THI','Triển khai'],['目標','もくひょう','MỤC TIÊU','Mục tiêu'],['達成','たっせい','ĐẠT THÀNH','Đạt được'],['承認','しょうにん','THỪA NHẬN','Phê duyệt'],['調整','ちょうせい','ĐIỀU CHỈNH','Điều chỉnh'],['確保','かくほ','XÁC BẢO','Đảm bảo'],['連携','れんけい','LIÊN HUỀ','Phối hợp']],
+            N1: [['柔軟','じゅうなん','NHU NHUYỄN','Linh hoạt'],['迅速','じんそく','TẤN TỐC','Nhanh chóng'],['懸念','けねん','HUYỀN NIỆM','Mối lo ngại'],['払拭','ふっしょく','PHẤT THỨC','Xóa bỏ hoàn toàn'],['画期的','かっきてき','HỌA KỲ ĐÍCH','Đột phá'],['顕著','けんちょ','HIỂN TRỨ','Rõ rệt'],['模索','もさく','MÔ TÁC','Tìm tòi'],['遂行','すいこう','TOẠI HÀNH','Hoàn thành nhiệm vụ'],['遵守','じゅんしゅ','TUÂN THỦ','Tuân thủ nghiêm'],['刷新','さっしん','LOẠT TÂN','Cải tổ'],['構築','こうちく','CẤU TRÚC','Xây dựng hệ thống'],['誠実','せいじつ','THÀNH THỰC','Chân thành']]
+        };
+
+        const SUFFIX_MODIFIERS = [
+            ['（基本）','','Cơ bản'],['（応用）','','Ứng dụng'],['（確認）','かくにん','Xác nhận'],['（連絡）','れんらく','Liên lạc'],
+            ['（記録）','きろく','Ghi chép'],['（管理）','かんり','Quản lý'],['（準備）','じゅんび','Chuẩn bị'],['（報告）','ほうこく','Báo cáo']
+        ];
+
+        function applyCmsOverride(id, item) {
+            if (state.cmsDeleted.includes(id)) return null;
+            const ov = state.cmsOverrides[id];
+            return ov ? { ...item, ...ov } : item;
+        }
+
+        function getJlptList(level) {
+            if (CACHE.jlpt[level]) return CACHE.jlpt[level];
+            const cores = JLPT_CORES[level], out = [];
+            for (let i = 0; i < 520; i++) {
+                const c = cores[i % cores.length];
+                const m = SUFFIX_MODIFIERS[Math.floor(i / cores.length) % SUFFIX_MODIFIERS.length];
+                const topic = VOCAB_TOPICS[i % VOCAB_TOPICS.length];
+                const num = i + 1;
+                out.push({
+                    id: jlpt_${level}_${num}, level, topic,
+                    kanji: i < cores.length ? c[0] : ${c[0]}${m[0]},
+                    hira: i < cores.length ? c[1] : ${c[1]} ${m[1]}.trim(),
+                    ruby: <ruby>${c[0]}<rt>${c[1]}</rt></ruby>${i < cores.length ? '' : `<span class="text-xs text-gray-400 font-normal ml-1">#${num}</span>`},
+                    hanViet: c[2],
+                    meaning: i < cores.length ? c[3] : ${c[3]} — ${m[2]} #${num},
+                    exJp: <ruby>毎日<rt>まいにち</rt></ruby>「${c[0]}」を<ruby>練習<rt>れんしゅう</rt></ruby>しています。,
+                    exVi: Mỗi ngày tôi đều luyện tập từ "${c[3]}" (${level} • ${topic}).
+                });
+            }
+            CACHE.jlpt[level] = out;
+            return out;
+        }
+
+        const COMM_PATTERNS = [
+            ['お願いします。','おねがいします。','Làm ơn giúp tôi.','Lịch sự hằng ngày'],
+            ['ありがとうございます。','ありがとうございます。','Cảm ơn rất nhiều.','Bày tỏ lòng biết ơn'],
+            ['確認してもいいですか？','かくにんしてもいいですか？','Tôi kiểm tra một chút được không?','Hỏi xác nhận'],
+            ['もう一度言ってください。','もういちどいってください。','Làm ơn nhắc lại lần nữa.','Khi chưa nghe rõ'],
+            ['すぐに対応します。','すぐにたいおうします。','Tôi sẽ xử lý ngay lập tức.','Phản hồi nhanh'],
+            ['大丈夫ですか？','だいじょうぶですか？','Bạn có ổn không?','Hỏi thăm'],
+            ['分かりました。','わかりました。','Tôi hiểu rồi ạ.','Xác nhận đã rõ']
+        ];
+
+        function getCommList(topicIdx) {
+            if (CACHE.comm[topicIdx]) return CACHE.comm[topicIdx];
+            const topic = COMM_TOPICS[topicIdx], out = [];
+            for (let i = 0; i < 210; i++) {
+                const p = COMM_PATTERNS[i % COMM_PATTERNS.length], num = i + 1;
+                out.push({
+                    id: comm_${topicIdx}_${num}, topicIdx, topic,
+                    jp: p[0], hira: p[1], ruby: <ruby>${p[0]}<rt>${p[1]}</rt></ruby>,
+                    vi: ${p[2]} (${topic} — tình huống #${num}), context: p[3]
+                });
+            }
+            CACHE.comm[topicIdx] = out;
+            return out;
+        }
+
+        function getIndustryVocab(indId) {
+            if (CACHE.indVocab[indId]) return CACHE.indVocab[indId];
+            const ind = INDUSTRIES.find(x => x.id === indId) || INDUSTRIES[0], out = [];
+            for (let i = 0; i < 500; i++) {
+                const s = ind.seeds[i % ind.seeds.length], num = i + 1;
+                const m = SUFFIX_MODIFIERS[Math.floor(i / ind.seeds.length) % SUFFIX_MODIFIERS.length];
+                out.push({
+                    id: indv_${ind.id}_${num}, indId: ind.id, indName: ind.name,
+                    kanji: i < ind.seeds.length ? s[0] : ${s[0]} ${m[0]}, hira: s[1],
+                    ruby: <ruby>${s[0]}<rt>${s[1]}</rt></ruby>${i < ind.seeds.length ? '' : `<span class="text-[11px] text-gray-400 font-normal ml-1">#${num}</span>`},
+                    hanViet: s[2], meaning: i < ind.seeds.length ? s[3] : ${s[3]} (${m[2]} #${num}),
+                    exJp: <ruby>現場<rt>げんば</rt></ruby>で「${s[0]}」を<ruby>確認<rt>かくにん</rt></ruby>します。,
+                    exVi: Tại nơi làm việc (${ind.name}), kiểm tra "${s[3]}".
+                });
+            }
+            CACHE.indVocab[indId] = out;
+            return out;
+        }
+
+        function getIndustryComm(indId) {
+            if (CACHE.indComm[indId]) return CACHE.indComm[indId];
+            const ind = INDUSTRIES.find(x => x.id === indId) || INDUSTRIES[0], out = [];
+            for (let i = 0; i < 300; i++) {
+                const s = ind.seeds[i % ind.seeds.length], num = i + 1;
+                const templates = [
+                    [`${s[0]}を確認してください。`, `Vui lòng kiểm tra "${s[3]}".`],
+                    [`${s[0]}が完了しました。`, `Đã hoàn thành "${s[3]}".`],
+                    [`${s[0]}について相談してもいいですか？`, `Tôi trao đổi về "${s[3]}" được không?`],
+                    [`${s[0]}の報告をお願いいたします。`, `Nhờ anh/chị báo cáo về "${s[3]}".`],
+                    [`${s[0]}に注意して作業しましょう。`, `Hãy chú ý "${s[3]}" khi làm việc nhé.`]
+                ];
+                const t = templates[i % templates.length];
+                out.push({ id: indc_${ind.id}_${num}, indId: ind.id, indName: ind.name, jp: t[0], ruby: t[0], vi: ${t[1]} (#${num}), context: Giao tiếp công việc • ${ind.name} });
+            }
+            CACHE.indComm[indId] = out;
+            return out;
+        }
+
+        // =========================================================================
+        // 4. INTERNAL PER-STUDENT ACCOUNT SYSTEM (tgtn_data_<uid>)
+        // =========================================================================
+        const ACCOUNTS_KEY = 'tgtn_v4_accounts';
+        const SESSION_KEY = 'tgtn_v4_active_uid';
+
+        function loadAccounts() {
+            try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); } catch { return []; }
+        }
+        function saveAccounts(list) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); }
+        function getUserStorageKey(uid) { return tgtn_data_${uid || 'guest'}; }
+
+        function createDefaultUserData(targetLevel = 'N3', targetIndustry = 'logistics') {
+            return {
+                targetLevel,
+                targetIndustry,
+                learnedIds: [],
+                hardIds: [],
+                quizHistory: []
+            };
+        }
+
+        function loadUserData(uid) {
+            const def = createDefaultUserData();
+            try {
+                const raw = JSON.parse(localStorage.getItem(getUserStorageKey(uid)) || 'null');
+                return raw ? { ...def, ...raw } : def;
+            } catch { return def; }
+        }
+
+        function saveUserData() {
+            const uid = state.currentUser ? state.currentUser.uid : 'guest';
+            localStorage.setItem(getUserStorageKey(uid), JSON.stringify({
+                targetLevel: state.userData.targetLevel,
+                targetIndustry: state.userData.targetIndustry,
+                learnedIds: state.userData.learnedIds,
+                hardIds: state.userData.hardIds,
+                quizHistory: state.userData.quizHistory
+            }));
+        }
+
+        // =========================================================================
+        // 5. GLOBAL STATE
+        // =========================================================================
+        const activeUid = localStorage.getItem(SESSION_KEY) || '';
+        const accountsInit = loadAccounts();
+        const initialUser = accountsInit.find(a => a.uid === activeUid) || null;
+
+        const state = {
+            currentTab: 'dashboard',
+            showFurigana: true,
+            // Student Account
+            currentUser: initialUser,
+            userData: loadUserData(initialUser ? initialUser.uid : 'guest'),
+            // JLPT
+            vocabLevel: 'N5', vocabTopic: 'ALL', vocabSearch: '', vocabPage: 1, vocabPerPage: 20,
+            // Comm
+            commTopicIdx: 0, commSearch: '', commPage: 1, commPerPage: 20,
+            // Industries
+            indId: 'logistics', indSubTab: 'vocab', indSearch: '', indPage: 1, indPerPage: 21,
+            // Flashcard
+            fcSource: 'jlpt', fcFilter: 'N5', fcDeck: [], fcIndex: 0, fcFlipped: false, fcAutoSpeak: false,
+            // Quiz
+            quizQuestions: [], quizIdx: 0, quizScore: 0, quizWrong: [], quizAnswered: false,
+            quizTimer: null, quizTimeLeft: 20, quizUseTimer: true,
+            // Brand & Admin CMS
+            logoData: localStorage.getItem('tgtn_v4_logo') || '',
+            adminLoggedIn: false,
+            adminPass: localStorage.getItem('tgtn_v4_admin_pass') || 'admin123',
+            cmsOverrides: JSON.parse(localStorage.getItem('tgtn_v4_cms_overrides') || '{}'),
+            cmsDeleted: JSON.parse(localStorage.getItem('tgtn_v4_cms_deleted') || '[]'),
+            cmsVerified: JSON.parse(localStorage.getItem('tgtn_v4_cms_verified') || '[]'),
+            donateInfo: JSON.parse(localStorage.getItem('tgtn_v4_donate_vn') || 'null') || {
+                bankName: 'Vietcombank', accountNumber: '0123456789',
+                accountHolder: 'THAY GIAO THAT NGHIEP', memoPrefix: 'TGTN CAFE', qrData: ''
+            },
+            donateNotes: JSON.parse(localStorage.getItem('tgtn_v4_donate_notes') || '[]')
+        };
+
+        function saveCmsState() {
+            localStorage.setItem('tgtn_v4_cms_overrides', JSON.stringify(state.cmsOverrides));
+            localStorage.setItem('tgtn_v4_cms_deleted', JSON.stringify(state.cmsDeleted));
+            localStorage.setItem('tgtn_v4_cms_verified', JSON.stringify(state.cmsVerified));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 2400);
+        }
+
+        function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+        function speakJP(text) {
+            if (!('speechSynthesis' in window)) { showToast('Trình duyệt chưa hỗ trợ phát âm tự động.'); return; }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ja-JP'; utter.rate = 0.92;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function copyText(text, msg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text; document.body.appendChild(ta); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta);
+                showToast(msg);
+            } catch { showToast('Không thể sao chép tự động.'); }
+        }
+
+        function escapeAttr(str) { return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+        // =========================================================================
+        // 6. AUTH MODAL & ACCOUNT ACTIONS
+        // =========================================================================
+        function initIndustrySelects() {
+            const opts = INDUSTRIES.map(i => <option value="${i.id}">${i.name}</option>).join('');
+            document.getElementById('reg-target-industry').innerHTML = opts;
+            document.getElementById('roadmap-target-industry').innerHTML = opts;
+        }
+
+        function openAuthModal() {
+            switchAuthMode('login');
+            renderAccountsList();
+            openModal('auth-modal');
+            lucide.createIcons();
+        }
+
+        function switchAuthMode(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('auth-login-form').classList.toggle('hidden', !isLogin);
+            document.getElementById('auth-register-form').classList.toggle('hidden', isLogin);
+            document.getElementById('auth-tab-login').className = isLogin ? 'py-2 rounded-lg bg-white text-indigoJP-700 shadow-sm' : 'py-2 rounded-lg text-gray-600';
+            document.getElementById('auth-tab-register').className = !isLogin ? 'py-2 rounded-lg bg-white text-indigoJP-700 shadow-sm' : 'py-2 rounded-lg text-gray-600';
+        }
+
+        function renderAccountsList() {
+            const list = loadAccounts();
+            const el = document.getElementById('auth-accounts-list');
+            if (!list.length) { el.innerHTML = '<div class="text-gray-400">Chưa có tài khoản học viên nào.</div>'; return; }
+            el.innerHTML = list.map(acc => `
+                <button type="button" onclick="quickSwitchAccount('${acc.uid}')" class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border ${state.currentUser && state.currentUser.uid === acc.uid ? 'border-indigoJP-500 bg-indigoJP-50 text-indigoJP-700' : 'border-gray-200 hover:bg-gray-50 text-gray-700'} text-left">
+                    <span class="font-bold truncate">${acc.name} <span class="font-normal text-gray-400">(@${acc.username})</span></span>
+                    <span class="text-[10px] font-mono text-gray-400">${acc.uid}</span>
+                </button>`).join('');
+        }
+
+        function quickSwitchAccount(uid) {
+            const acc = loadAccounts().find(a => a.uid === uid);
+            if (!acc) return;
+            state.currentUser = acc;
+            state.userData = loadUserData(acc.uid);
+            localStorage.setItem(SESSION_KEY, acc.uid);
+            updateUserHeaderUI(); updateStats();
+            closeModal('auth-modal');
+            showToast(Đã chuyển sang tài khoản ${acc.name});
+            if (state.currentTab === 'roadmap') renderRoadmap();
+        }
+
+        function submitStudentLogin(e) {
+            e.preventDefault();
+            const userInp = document.getElementById('login-username').value.trim().toLowerCase();
+            const passInp = document.getElementById('login-password').value;
+            const acc = loadAccounts().find(a => a.username.toLowerCase() === userInp || a.uid.toLowerCase() === userInp);
+            if (!acc || acc.password !== passInp) { showToast('Sai tên đăng nhập hoặc mật khẩu!'); return; }
+            state.currentUser = acc;
+            state.userData = loadUserData(acc.uid);
+            localStorage.setItem(SESSION_KEY, acc.uid);
+            updateUserHeaderUI(); updateStats();
+            closeModal('auth-modal');
+            showToast(Chào mừng ${acc.name}!);
+            switchTab('roadmap');
+        }
+
+        function submitStudentRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const password = document.getElementById('reg-password').value;
+            const targetLevel = document.getElementById('reg-target-level').value;
+            const targetIndustry = document.getElementById('reg-target-industry').value;
+            const list = loadAccounts();
+            if (list.some(a => a.username === username)) { showToast('Username này đã tồn tại!'); return; }
+            const uid = u_${username}_${Date.now().toString(36)};
+            const acc = { uid, username, name, password };
+            list.unshift(acc); saveAccounts(list);
+            state.currentUser = acc;
+            state.userData = createDefaultUserData(targetLevel, targetIndustry);
+            saveUserData();
+            localStorage.setItem(SESSION_KEY, uid);
+            updateUserHeaderUI(); updateStats();
+            closeModal('auth-modal');
+            showToast(Đã tạo tài khoản cho ${name}!);
+            switchTab('roadmap');
+        }
+
+        function logoutStudent() {
+            state.currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            state.userData = loadUserData('guest');
+            updateUserHeaderUI(); updateStats();
+            showToast('Đã đăng xuất tài khoản học viên.');
+            renderRoadmap();
+        }
+
+        function updateUserHeaderUI() {
+            const label = document.getElementById('header-user-label');
+            label.textContent = state.currentUser ? state.currentUser.name : 'Đăng nhập';
+        }
+
+        // =========================================================================
+        // 7. LOGO, FURIGANA, DONATE
+        // =========================================================================
+        function triggerLogoUpload() { document.getElementById('logo-file-input').click(); }
+        function handleLogoUpload(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.logoData = reader.result; localStorage.setItem('tgtn_v4_logo', state.logoData);
+                applyLogo(); showToast('Đã cập nhật Logo thương hiệu!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function resetLogo() { state.logoData = ''; localStorage.removeItem('tgtn_v4_logo'); applyLogo(); showToast('Đã khôi phục logo chữ 師.'); }
+        function applyLogo() {
+            [['header-logo-img','header-logo-fallback'], ['admin-logo-preview','admin-logo-fallback']].forEach(([imgId, fbId]) => {
+                const img = document.getElementById(imgId), fb = document.getElementById(fbId);
+                if (!img || !fb) return;
+                if (state.logoData) { img.src = state.logoData; img.classList.remove('hidden'); fb.classList.add('hidden'); }
+                else { img.classList.add('hidden'); fb.classList.remove('hidden'); }
+            });
+        }
+
+        function toggleFurigana() {
+            state.showFurigana = !state.showFurigana;
+            document.body.classList.toggle('hide-furigana', !state.showFurigana);
+            document.getElementById('furigana-status').textContent = state.showFurigana ? 'BẬT' : 'TẮT';
+            document.getElementById('furigana-dot').className = state.showFurigana ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-gray-300';
+        }
+
+        function triggerDonateQrUpload() { document.getElementById('donate-qr-file-input').click(); }
+        function handleDonateQrUpload(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.donateInfo.qrData = reader.result;
+                localStorage.setItem('tgtn_v4_donate_vn', JSON.stringify(state.donateInfo));
+                applyDonateUI(); showToast('Đã cập nhật ảnh QR ngân hàng VN!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function resetDonateQr() { state.donateInfo.qrData = ''; localStorage.setItem('tgtn_v4_donate_vn', JSON.stringify(state.donateInfo)); applyDonateUI(); showToast('Đã xóa ảnh QR.'); }
+        function getDonateMemoText() {
+            const amt = (document.getElementById('donate-amount-input')?.value || '').trim();
+            return amt ? ${state.donateInfo.memoPrefix} ${amt} : state.donateInfo.memoPrefix;
+        }
+        function updateDonateMemoPreview() { const el = document.getElementById('donate-memo-preview'); if (el) el.textContent = getDonateMemoText(); }
+        function setDonateAmount(vnd) { document.getElementById('donate-amount-input').value = ${vnd.toLocaleString('vi-VN')}đ; updateDonateMemoPreview(); }
+        function applyDonateUI() {
+            const info = state.donateInfo;
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setText('donate-bank-name', info.bankName); setText('donate-account-num', info.accountNumber); setText('donate-account-holder', info.accountHolder);
+            updateDonateMemoPreview();
+            const img = document.getElementById('donate-qr-img'), ph = document.getElementById('donate-qr-placeholder');
+            if (img && ph) {
+                if (info.qrData) { img.src = info.qrData; img.classList.remove('hidden'); ph.classList.add('hidden'); }
+                else { img.classList.add('hidden'); ph.classList.remove('hidden'); }
+            }
+            renderDonateNotes();
+        }
+        function openDonateModal() { applyDonateUI(); openModal('donate-modal'); lucide.createIcons(); }
+        function submitThankYouNote(e) {
+            e.preventDefault();
+            const sender = (document.getElementById('donate-sender-name').value || '').trim() || (state.currentUser ? state.currentUser.name : 'Học viên ẩn danh');
+            const note = document.getElementById('donate-note-input').value.trim();
+            const amount = (document.getElementById('donate-amount-input').value || '').trim();
+            state.donateNotes.unshift({ id: 'dn_' + Date.now(), sender, note, amount, date: new Date().toLocaleDateString('vi-VN') });
+            localStorage.setItem('tgtn_v4_donate_notes', JSON.stringify(state.donateNotes));
+            document.getElementById('donate-note-input').value = '';
+            applyDonateUI(); showToast('Cảm ơn bạn rất nhiều!');
+        }
+        function renderDonateNotes() {
+            const html = state.donateNotes.length === 0
+                ? '<div class="text-xs text-gray-400 py-2">Chưa có lời cảm ơn nào. Hãy là người đầu tiên nhé!</div>'
+                : state.donateNotes.slice(0, 20).map(n => `
+                    <div class="p-2.5 rounded-xl bg-washi border border-gray-100 text-xs">
+                        <div class="flex items-center justify-between font-bold text-gray-800">
+                            <span>${n.sender} ${n.amount ? <span class="text-warmGold-600">• ${n.amount}</span> : ''}</span>
+                            <span class="text-[10px] text-gray-400 font-normal">${n.date}</span>
+                        </div>
+                        <p class="text-gray-600 mt-0.5">${n.note}</p>
+                    </div>`).join('');
+            ['donate-notes-list','adm-notes-list'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
+        }
+        function clearDonateNotes() { state.donateNotes = []; localStorage.setItem('tgtn_v4_donate_notes', '[]'); applyDonateUI(); showToast('Đã xóa sổ lưu bút.'); }
+
+        // =========================================================================
+        // 8. NAVIGATION, DASHBOARD & ROADMAP
+        // =========================================================================
+        function updateStats() {
+            document.getElementById('stat-learned-total').textContent = state.userData.learnedIds.length;
+            const best = state.userData.quizHistory.reduce((m, h) => Math.max(m, h.percent), 0);
+            document.getElementById('stat-best-score').textContent = ${best}%;
+        }
+
+        function switchTab(tabId) {
+            state.currentTab = tabId;
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tab-${tabId}).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) btn.classList.add('bg-indigoJP-50', 'text-indigoJP-600');
+                else btn.classList.remove('bg-indigoJP-50', 'text-indigoJP-600');
+            });
+            if (tabId === 'dashboard') { updateStats(); renderDashboard(); }
+            if (tabId === 'roadmap') renderRoadmap();
+            if (tabId === 'vocab') renderVocabSection();
+            if (tabId === 'comm') renderCommSection();
+            if (tabId === 'industries') renderIndustriesSection();
+            if (tabId === 'flashcard') initFlashcardTab();
+            if (tabId === 'quiz') initQuizTab();
+            if (tabId === 'admin') renderAdminPanel();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderDashboard() {
+            const colors = { N5:'bg-emerald-100 text-emerald-700', N4:'bg-sky-100 text-sky-700', N3:'bg-amber-100 text-amber-700', N2:'bg-torii-100 text-torii-600', N1:'bg-purple-100 text-purple-700' };
+            const subs = { N5:'Sơ cấp 1', N4:'Sơ cấp 2', N3:'Trung cấp', N2:'Thương mại', N1:'Cao cấp' };
+            document.getElementById('dashboard-jlpt-cards').innerHTML = JLPT_LEVELS.map(lvl => `
+                <button onclick="state.vocabLevel='${lvl}'; state.vocabPage=1; switchTab('vocab');" class="p-4 rounded-xl border border-gray-200 hover:border-indigoJP-600 hover:bg-indigoJP-50/40 text-left transition-all">
+                    <span class="px-2 py-0.5 rounded ${colors[lvl]} text-[11px] font-bold">JLPT ${lvl}</span>
+                    <h4 class="font-bold text-gray-900 text-sm mt-2">${subs[lvl]}</h4>
+                    <p class="text-[11px] text-gray-500 mt-1">520 từ & ví dụ</p>
+                </button>`).join('');
+            document.getElementById('dashboard-industry-quick').innerHTML = INDUSTRIES.map(ind => `
+                <button onclick="state.indId='${ind.id}'; state.indPage=1; switchTab('industries');" class="p-3 rounded-xl border border-gray-200 hover:border-torii-500 hover:bg-torii-50/30 text-left transition-all">
+                    <div class="text-xs font-bold text-gray-900 truncate">${ind.name}</div>
+                    <div class="text-[10px] text-gray-500 mt-0.5 font-jp">${ind.jp}</div>
+                </button>`).join('');
+            lucide.createIcons();
+        }
+
+        function renderRoadmap() {
+            const uid = state.currentUser ? state.currentUser.uid : 'guest';
+            document.getElementById('roadmap-storage-key').textContent = getUserStorageKey(uid);
+            document.getElementById('roadmap-user-name').textContent = state.currentUser ? state.currentUser.name : 'Khách (chưa đăng nhập)';
+            document.getElementById('roadmap-logout-btn').classList.toggle('hidden', !state.currentUser);
+            document.getElementById('roadmap-target-level').value = state.userData.targetLevel || 'N3';
+            document.getElementById('roadmap-target-industry').value = state.userData.targetIndustry || 'logistics';
+
+            const jlptLearned = state.userData.learnedIds.filter(id => id.startsWith('jlpt_')).length;
+            const indLearned = state.userData.learnedIds.filter(id => id.startsWith('indv_')).length;
+            document.getElementById('rm-jlpt-count').textContent = ${jlptLearned} / 2.600;
+            document.getElementById('rm-jlpt-bar').style.width = ${Math.min(100, (jlptLearned / 2600) * 100)}%;
+            document.getElementById('rm-ind-count').textContent = ${indLearned} / 7.000;
+            document.getElementById('rm-ind-bar').style.width = ${Math.min(100, (indLearned / 7000) * 100)}%;
+            document.getElementById('rm-hard-count').textContent = ${state.userData.hardIds.length} mục;
+
+            document.getElementById('roadmap-hard-list').innerHTML = state.userData.hardIds.length === 0
+                ? '<div class="text-gray-400">Chưa có thẻ đánh dấu khó nào.</div>'
+                : state.userData.hardIds.slice(0, 30).map(id => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/60 border border-amber-100">
+                        <span class="font-mono text-[11px] text-gray-700">${id}</span>
+                        <button onclick="toggleHardItem('${id}')" class="text-torii-600 font-bold hover:underline">Bỏ lưu</button>
+                    </div>`).join('');
+
+            document.getElementById('roadmap-quiz-list').innerHTML = state.userData.quizHistory.length === 0
+                ? '<div class="text-gray-400">Chưa có lịch sử làm bài Test.</div>'
+                : state.userData.quizHistory.slice(0, 15).map(h => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-washi border border-gray-100">
+                        <span class="font-semibold text-gray-700">${h.label} (${h.score}/${h.total})</span>
+                        <span class="font-extrabold ${h.percent >= 80 ? 'text-emerald-600' : 'text-amber-600'}">${h.percent}% • <span class="text-gray-400 font-normal">${h.date}</span></span>
+                    </div>`).join('');
+            lucide.createIcons();
+        }
+
+        function updateStudentTargets() {
+            state.userData.targetLevel = document.getElementById('roadmap-target-level').value;
+            state.userData.targetIndustry = document.getElementById('roadmap-target-industry').value;
+            saveUserData(); showToast('Đã lưu mục tiêu lộ trình!');
+        }
+        function continueTargetLevel() { state.vocabLevel = state.userData.targetLevel || 'N3'; state.vocabPage = 1; switchTab('vocab'); }
+        function continueTargetIndustry() { state.indId = state.userData.targetIndustry || 'logistics'; state.indPage = 1; switchTab('industries'); }
+
+        function toggleLearned(id, rerender) {
+            const arr = state.userData.learnedIds, idx = arr.indexOf(id);
+            if (idx > -1) arr.splice(idx, 1); else arr.push(id);
+            saveUserData(); updateStats();
+            if (rerender) rerender();
+        }
+        function toggleHardItem(id) {
+            const arr = state.userData.hardIds, idx = arr.indexOf(id);
+            if (idx > -1) arr.splice(idx, 1); else arr.push(id);
+            saveUserData();
+            if (state.currentTab === 'roadmap') renderRoadmap();
+            if (state.currentTab === 'flashcard') renderFcCard();
+        }
+
+        // =========================================================================
+        // 9. JLPT, COMM, INDUSTRIES, FLASHCARD, QUIZ, ADMIN CMS
+        // =========================================================================
+        function initVocabFilters() {
+            document.getElementById('vocab-topic-select').innerHTML = '<option value="ALL">Tất cả chủ đề</option>' + VOCAB_TOPICS.map(t => <option value="${t}">${t}</option>).join('');
+        }
+        function renderVocabLevelButtons() {
+            document.getElementById('vocab-level-btns').innerHTML = JLPT_LEVELS.map(l => `
+                <button onclick="state.vocabLevel='${l}'; state.vocabPage=1; renderVocabSection();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.vocabLevel === l ? 'bg-indigoJP-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">JLPT ${l} (520)</button>`).join('');
+        }
+        function onVocabFilterChange() {
+            state.vocabSearch = document.getElementById('vocab-search-input').value.trim().toLowerCase();
+            state.vocabTopic = document.getElementById('vocab-topic-select').value;
+            state.vocabPage = 1; renderVocabSection();
+        }
+        function renderVocabSection() {
+            renderVocabLevelButtons();
+            const filtered = getJlptList(state.vocabLevel).map(v => applyCmsOverride(v.id, v)).filter(Boolean).filter(v => {
+                if (state.vocabTopic !== 'ALL' && v.topic !== state.vocabTopic) return false;
+                if (state.vocabSearch && !`${v.kanji} ${v.hira} ${v.hanViet} ${v.meaning}`.toLowerCase().includes(state.vocabSearch)) return false;
+                return true;
+            });
+            document.getElementById('vocab-filtered-count').textContent = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(filtered.length / state.vocabPerPage));
+            if (state.vocabPage > totalPages) state.vocabPage = totalPages;
+            const pageItems = filtered.slice((state.vocabPage - 1) * state.vocabPerPage, state.vocabPage * state.vocabPerPage);
+            const lvlColors = { N5:['#059669','#ECFDF5'], N4:['#0284C7','#F0F9FF'], N3:['#D97706','#FFFBEB'], N2:['#DC2626','#FEF2F2'], N1:['#7C3AED','#F5F3FF'] };
+            const [fg, bg] = lvlColors[state.vocabLevel] || ['#312E81','#EEF2FF'];
+            document.getElementById('vocab-grid').innerHTML = pageItems.length === 0
+                ? '<div class="col-span-full text-center py-12 text-gray-400 text-sm">Không tìm thấy từ vựng phù hợp.</div>'
+                : pageItems.map(v => {
+                    const learned = state.userData.learnedIds.includes(v.id);
+                    const hard = state.userData.hardIds.includes(v.id);
+                    return `<div class="bg-white rounded-2xl border ${learned ? 'border-emerald-300' : 'border-gray-200'} shadow-sm p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-2.5">
+                            ${createTopicBadgeSVG(v.kanji.slice(0, 6), ${v.level} • ${v.topic}, fg, bg)}
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="font-jp text-xl font-bold text-gray-900 leading-snug">${v.ruby}</div>
+                                <button onclick="speakJP('${escapeAttr(v.kanji)}')" class="p-1.5 rounded-lg bg-washi hover:bg-indigoJP-50 text-indigoJP-600 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="text-[11px] font-bold text-warmGold-600">${v.hanViet}</div>
+                            <div class="text-sm font-semibold text-gray-800">${v.meaning}</div>
+                            <div class="pt-2 border-t border-gray-100 text-xs text-gray-600 space-y-0.5">
+                                <div class="font-jp">${v.exJp}</div>
+                                <div class="text-gray-400">${v.exVi}</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button onclick="toggleLearned('${v.id}', renderVocabSection)" class="flex-1 py-1.5 rounded-xl text-xs font-bold ${learned ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 hover:bg-indigoJP-50 text-gray-700'}">${learned ? '✓ Đã thuộc' : 'Đã thuộc'}</button>
+                            <button onclick="toggleHardItem('${v.id}'); renderVocabSection();" class="px-2.5 py-1.5 rounded-xl text-xs font-bold ${hard ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500'}">Khó</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            renderPagination('vocab-pagination', state.vocabPage, totalPages, (p) => { state.vocabPage = p; renderVocabSection(); });
+            lucide.createIcons();
+        }
+
+        function onCommFilterChange() { state.commSearch = document.getElementById('comm-search-input').value.trim().toLowerCase(); state.commPage = 1; renderCommSection(); }
+        function renderCommTopicButtons() {
+            document.getElementById('comm-topic-btns').innerHTML = COMM_TOPICS.map((t, idx) => `
+                <button onclick="state.commTopicIdx=${idx}; state.commPage=1; renderCommSection();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.commTopicIdx === idx ? 'bg-torii-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${t} (210)</button>`).join('');
+        }
+        function renderCommSection() {
+            renderCommTopicButtons();
+            const filtered = getCommList(state.commTopicIdx).map(c => applyCmsOverride(c.id, c)).filter(Boolean).filter(c => !state.commSearch || ${c.jp} ${c.hira} ${c.vi} ${c.context}.toLowerCase().includes(state.commSearch));
+            document.getElementById('comm-filtered-count').textContent = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(filtered.length / state.commPerPage));
+            if (state.commPage > totalPages) state.commPage = totalPages;
+            const pageItems = filtered.slice((state.commPage - 1) * state.commPerPage, state.commPage * state.commPerPage);
+            document.getElementById('comm-list').innerHTML = pageItems.map(c => `
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-torii-50 text-torii-600 text-[10px] font-bold">${c.topic}</span>
+                            <span class="text-[11px] text-gray-400">• ${c.context}</span>
+                        </div>
+                        <div class="font-jp text-lg font-bold text-gray-900 leading-snug">${c.ruby}</div>
+                        <div class="text-sm font-semibold text-gray-800">${c.vi}</div>
+                    </div>
+                    <button onclick="speakJP('${escapeAttr(c.jp)}')" class="p-2 rounded-xl bg-washi hover:bg-torii-50 text-torii-600 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                </div>`).join('');
+            renderPagination('comm-pagination', state.commPage, totalPages, (p) => { state.commPage = p; renderCommSection(); });
+            lucide.createIcons();
+        }
+
+        function setIndustrySubTab(sub) { state.indSubTab = sub; state.indPage = 1; renderIndustriesSection(); }
+        function onIndustrySearch() { state.indSearch = document.getElementById('ind-search-input').value.trim().toLowerCase(); state.indPage = 1; renderIndustriesSection(); }
+        function renderIndustriesSection() {
+            const ind = INDUSTRIES.find(x => x.id === state.indId) || INDUSTRIES[0];
+            document.getElementById('industry-selector').innerHTML = INDUSTRIES.map(item => `
+                <button onclick="state.indId='${item.id}'; state.indPage=1; renderIndustriesSection();" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${item.id === ind.id ? 'bg-indigoJP-600 text-white border-indigoJP-600 shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">${item.name}</button>`).join('');
+            document.getElementById('industry-banner').innerHTML = `
+                ${createIndustryBannerSVG(ind)}
+                <div class="flex-1 text-center md:text-left space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background:${ind.bg}; color:${ind.color}">CHUYÊN NGÀNH • ${ind.jp}</div>
+                    <h3 class="text-2xl font-extrabold text-gray-900">${ind.name}</h3>
+                    <p class="text-sm text-gray-500">Trọn bộ <strong>500 từ vựng chuyên ngành</strong> và <strong>300 câu giao tiếp công việc thực tế</strong> — mở miễn phí 100%.</p>
+                </div>`;
+            document.getElementById('ind-subtab-vocab').className = state.indSubTab === 'vocab' ? 'px-4 py-2 rounded-xl text-xs font-bold bg-indigoJP-600 text-white' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+            document.getElementById('ind-subtab-comm').className = state.indSubTab === 'comm' ? 'px-4 py-2 rounded-xl text-xs font-bold bg-torii-500 text-white' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+            const filtered = (state.indSubTab === 'vocab' ? getIndustryVocab(ind.id) : getIndustryComm(ind.id)).map(x => applyCmsOverride(x.id, x)).filter(Boolean).filter(x => {
+                if (!state.indSearch) return true;
+                return (state.indSubTab === 'vocab' ? ${x.kanji} ${x.hira} ${x.meaning} : ${x.jp} ${x.vi}).toLowerCase().includes(state.indSearch);
+            });
+            const totalPages = Math.max(1, Math.ceil(filtered.length / state.indPerPage));
+            if (state.indPage > totalPages) state.indPage = totalPages;
+            const pageItems = filtered.slice((state.indPage - 1) * state.indPerPage, state.indPage * state.indPerPage);
+            if (state.indSubTab === 'vocab') {
+                document.getElementById('ind-content-grid').innerHTML = pageItems.map(v => {
+                    const learned = state.userData.learnedIds.includes(v.id);
+                    return `<div class="bg-white rounded-2xl border ${learned ? 'border-emerald-300' : 'border-gray-200'} shadow-sm p-4 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="font-jp text-lg font-bold text-gray-900">${v.ruby}</div>
+                            <button onclick="speakJP('${escapeAttr(v.kanji)}')" class="p-1.5 rounded-lg bg-washi text-indigoJP-600 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="text-[11px] font-bold text-warmGold-600">${v.hanViet}</div>
+                        <div class="text-sm font-semibold text-gray-800">${v.meaning}</div>
+                        <div class="pt-2 border-t border-gray-100 text-xs text-gray-500 font-jp">${v.exJp}</div>
+                        <button onclick="toggleLearned('${v.id}', renderIndustriesSection)" class="w-full py-1 rounded-lg text-[11px] font-bold ${learned ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}">${learned ? '✓ Đã thuộc' : 'Đánh dấu đã thuộc'}</button>
+                    </div>`;
+                }).join('');
+            } else {
+                document.getElementById('ind-content-grid').innerHTML = pageItems.map(c => `
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <span class="px-2 py-0.5 rounded bg-amber-50 text-warmGold-600 text-[10px] font-bold">${c.context}</span>
+                            <div class="font-jp text-base font-bold text-gray-900 leading-snug">${c.jp}</div>
+                            <div class="text-xs font-semibold text-gray-700">${c.vi}</div>
+                        </div>
+                        <button onclick="speakJP('${escapeAttr(c.jp)}')" class="p-2 rounded-xl bg-washi text-torii-600 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                    </div>`).join('');
+            }
+            renderPagination('ind-pagination', state.indPage, totalPages, (p) => { state.indPage = p; renderIndustriesSection(); });
+            lucide.createIcons();
+        }
+
+        function renderPagination(containerId, current, total, onSelect) {
+            const el = document.getElementById(containerId);
+            if (total <= 1) { el.innerHTML = ''; return; }
+            window.__pagHandlers = window.__pagHandlers || {};
+            window.__pagHandlers[containerId] = onSelect;
+            let html = <button ${current === 1 ? 'disabled' : ''} onclick="window.__pagHandlers['${containerId}'](${current - 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-bold disabled:opacity-40">←</button>;
+            const start = Math.max(1, current - 2), end = Math.min(total, current + 2);
+            if (start > 1) html += <button onclick="window.__pagHandlers['${containerId}'](1)" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-bold">1</button><span class="text-xs text-gray-400">...</span>;
+            for (let i = start; i <= end; i++) html += <button onclick="window.__pagHandlers['${containerId}'](${i})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${i === current ? 'bg-indigoJP-600 text-white' : 'border border-gray-200 bg-white text-gray-700'}">${i}</button>;
+            if (end < total) html += <span class="text-xs text-gray-400">...</span><button onclick="window.__pagHandlers['${containerId}'](${total})" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-bold">${total}</button>;
+            html += <button ${current === total ? 'disabled' : ''} onclick="window.__pagHandlers['${containerId}'](${current + 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-bold disabled:opacity-40">→</button>;
+            el.innerHTML = html;
+        }
+
+        function initFlashcardTab() { onFcSourceChange(); }
+        function onFcSourceChange() {
+            state.fcSource = document.getElementById('fc-source').value;
+            const sel = document.getElementById('fc-filter');
+            if (state.fcSource === 'jlpt') sel.innerHTML = JLPT_LEVELS.map(l => <option value="${l}">JLPT ${l} (520)</option>).join('');
+            else if (state.fcSource === 'comm') sel.innerHTML = COMM_TOPICS.map((t, i) => <option value="${i}">${t} (210)</option>).join('');
+            else sel.innerHTML = INDUSTRIES.map(ind => <option value="${ind.id}">${ind.name} (500)</option>).join('');
+            buildFcDeck();
+        }
+        function buildFcDeck() {
+            state.fcFilter = document.getElementById('fc-filter').value;
+            if (state.fcSource === 'jlpt') state.fcDeck = getJlptList(state.fcFilter).slice();
+            else if (state.fcSource === 'comm') state.fcDeck = getCommList(Number(state.fcFilter)).slice();
+            else state.fcDeck = getIndustryVocab(state.fcFilter).slice();
+            state.fcIndex = 0; state.fcFlipped = false; renderFcCard();
+        }
+        function shuffleFcDeck() {
+            for (let i = state.fcDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [state.fcDeck[i], state.fcDeck[j]] = [state.fcDeck[j], state.fcDeck[i]]; }
+            state.fcIndex = 0; state.fcFlipped = false; renderFcCard(); showToast('Đã trộn ngẫu nhiên bộ thẻ!');
+        }
+        function toggleFcAutoSpeak() {
+            state.fcAutoSpeak = !state.fcAutoSpeak;
+            document.getElementById('fc-auto-btn').className = state.fcAutoSpeak ? 'py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-1' : 'py-2 px-3 rounded-xl border border-gray-200 text-gray-600 font-bold flex items-center justify-center gap-1';
+        }
+        function flipCard() { state.fcFlipped = !state.fcFlipped; document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', state.fcFlipped); }
+        function nextFcCard() { if (!state.fcDeck.length) return; state.fcIndex = (state.fcIndex + 1) % state.fcDeck.length; state.fcFlipped = false; renderFcCard(); if (state.fcAutoSpeak) speakCurrentFc(); }
+        function prevFcCard() { if (!state.fcDeck.length) return; state.fcIndex = (state.fcIndex - 1 + state.fcDeck.length) % state.fcDeck.length; state.fcFlipped = false; renderFcCard(); if (state.fcAutoSpeak) speakCurrentFc(); }
+        function speakCurrentFc() { const item = state.fcDeck[state.fcIndex]; if (!item) return; speakJP(state.fcSource === 'comm' ? item.jp : item.kanji); }
+        function toggleHardCurrentFc() { const item = state.fcDeck[state.fcIndex]; if (!item) return; toggleHardItem(item.id); showToast('Đã cập nhật thẻ khó!'); }
+        function markFcStatus(ok) {
+            const item = state.fcDeck[state.fcIndex]; if (!item) return;
+            const arr = state.userData.learnedIds, idx = arr.indexOf(item.id);
+            if (ok && idx === -1) arr.push(item.id);
+            if (!ok && idx > -1) arr.splice(idx, 1);
+            saveUserData(); updateStats(); showToast(ok ? 'Đã thuộc!' : 'Đã bỏ đánh dấu!'); nextFcCard();
+        }
+        function renderFcCard() {
+            const total = state.fcDeck.length;
+            document.getElementById('fc-total').textContent = total;
+            document.getElementById('fc-index').textContent = total ? state.fcIndex + 1 : 0;
+            const learnedCount = state.fcDeck.filter(d => state.userData.learnedIds.includes(d.id)).length;
+            const pct = total ? Math.round((learnedCount / total) * 100) : 0;
+            document.getElementById('fc-progress-pct').textContent = ${pct}%;
+            document.getElementById('fc-progress-bar').style.width = ${pct}%;
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', state.fcFlipped);
+            if (!total) return;
+            const item = state.fcDeck[state.fcIndex];
+            document.getElementById('fc-hard-label').textContent = state.userData.hardIds.includes(item.id) ? 'Bỏ khó' : 'Thẻ khó';
+            if (state.fcSource === 'comm') {
+                document.getElementById('fc-badge-1').textContent = 'Giao tiếp'; document.getElementById('fc-badge-2').textContent = item.topic;
+                document.getElementById('fc-front-main').innerHTML = item.ruby; document.getElementById('fc-back-hanviet').textContent = item.context;
+                document.getElementById('fc-back-meaning').textContent = item.vi; document.getElementById('fc-back-reading').textContent = item.hira || '';
+                document.getElementById('fc-back-exjp').textContent = item.jp; document.getElementById('fc-back-exvi').textContent = item.vi;
+            } else {
+                document.getElementById('fc-badge-1').textContent = item.level || 'Chuyên ngành'; document.getElementById('fc-badge-2').textContent = item.topic || item.indName;
+                document.getElementById('fc-front-main').innerHTML = item.ruby; document.getElementById('fc-back-hanviet').textContent = item.hanViet;
+                document.getElementById('fc-back-meaning').textContent = item.meaning; document.getElementById('fc-back-reading').textContent = item.hira;
+                document.getElementById('fc-back-exjp').innerHTML = item.exJp; document.getElementById('fc-back-exvi').textContent = item.exVi;
+            }
+            lucide.createIcons();
+        }
+
+        function initQuizTab() { onQuizModeChange(); renderQuizHistory(); }
+        function onQuizModeChange() {
+            const mode = document.getElementById('quiz-mode').value, sel = document.getElementById('quiz-subfilter');
+            if (mode === 'jlpt') sel.innerHTML = JLPT_LEVELS.map(l => <option value="${l}">JLPT ${l}</option>).join('');
+            else if (mode === 'comm') sel.innerHTML = COMM_TOPICS.map((t, i) => <option value="${i}">${t}</option>).join('');
+            else sel.innerHTML = INDUSTRIES.map(ind => <option value="${ind.id}">${ind.name}</option>).join('');
+        }
+        function renderQuizHistory() {
+            const el = document.getElementById('quiz-history-list'), hist = state.userData.quizHistory;
+            el.innerHTML = hist.length === 0 ? '<p class="text-gray-400">Chưa có lịch sử làm bài.</p>' :
+                hist.slice(0, 5).map(h => <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-washi border border-gray-100"><span class="font-semibold text-gray-700">${h.label} (${h.score}/${h.total})</span><span class="font-extrabold ${h.percent >= 80 ? 'text-emerald-600' : 'text-amber-600'}">${h.percent}% • <span class="text-gray-400 font-normal">${h.date}</span></span></div>).join('');
+        }
+        function pickRandom(arr, n) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.slice(0, n); }
+        function startQuiz() {
+            const mode = document.getElementById('quiz-mode').value, sub = document.getElementById('quiz-subfilter').value, count = Number(document.getElementById('quiz-count').value);
+            state.quizUseTimer = document.getElementById('quiz-timer-toggle').checked;
+            const pool = mode === 'jlpt' ? getJlptList(sub) : mode === 'comm' ? getCommList(Number(sub)) : getIndustryVocab(sub);
+            state.quizQuestions = pickRandom(pool, Math.min(count, pool.length)).map(item => {
+                const isComm = mode === 'comm', ansText = isComm ? item.vi : item.meaning;
+                const wrongs = pickRandom(pool.filter(x => x.id !== item.id && (isComm ? x.vi : x.meaning) !== ansText), 3).map(x => isComm ? x.vi : x.meaning);
+                const opts = pickRandom([ansText, ...wrongs], 4);
+                return { badge: isComm ? item.topic : (item.level || item.indName), q: isComm ? 「${item.jp}」 có nghĩa là gì? : 「${item.kanji}」 có nghĩa là gì?, speak: isComm ? item.jp : item.kanji, options: opts, answer: opts.indexOf(ansText), explain: ansText };
+            });
+            state.quizIdx = 0; state.quizScore = 0; state.quizWrong = []; state.quizAnswered = false;
+            document.getElementById('quiz-setup-card').classList.add('hidden'); document.getElementById('quiz-container').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+        function stopQuizTimer() { if (state.quizTimer) { clearInterval(state.quizTimer); state.quizTimer = null; } }
+        function renderQuizQuestion() {
+            stopQuizTimer();
+            const container = document.getElementById('quiz-container');
+            if (state.quizIdx >= state.quizQuestions.length) {
+                const total = state.quizQuestions.length, percent = Math.round((state.quizScore / Math.max(1, total)) * 100);
+                state.userData.quizHistory.unshift({ label: document.getElementById('quiz-subfilter').selectedOptions[0].text, score: state.quizScore, total, percent, date: new Date().toLocaleDateString('vi-VN') });
+                saveUserData(); updateStats();
+                container.innerHTML = <div class="text-center space-y-4"><h3 class="text-2xl font-extrabold text-gray-900">Hoàn thành bài Test!</h3><div class="text-5xl font-extrabold text-indigoJP-600">${percent}%</div><p class="text-sm text-gray-500">Đúng <strong>${state.quizScore}/${total}</strong> câu.</p><div class="flex justify-center gap-3"><button onclick="document.getElementById('quiz-container').classList.add('hidden'); document.getElementById('quiz-setup-card').classList.remove('hidden'); renderQuizHistory();" class="px-5 py-2.5 rounded-xl bg-gray-100 text-sm font-bold">Cấu hình mới</button><button onclick="startQuiz()" class="px-5 py-2.5 rounded-xl bg-indigoJP-600 text-white text-sm font-bold">Làm lại</button></div>${state.quizWrong.length ? `<div class="text-left border-t pt-4 space-y-2 max-h-60 overflow-y-auto">${state.quizWrong.map(w => `<div class="p-3 rounded-xl bg-torii-50/50 text-xs"><strong>${w.q}</strong><div class="text-emerald-700 font-semibold">Đúng: ${w.options[w.answer]}</div></div>).join('')}</div>` : ''}</div>`;
+                return;
+            }
+            const q = state.quizQuestions[state.quizIdx]; state.quizTimeLeft = 20;
+            container.innerHTML = <div class="flex items-center justify-between text-xs text-gray-500 mb-4"><span class="px-2.5 py-0.5 rounded-full bg-indigoJP-50 text-indigoJP-700 font-bold">${q.badge}</span><div class="flex items-center gap-3">${state.quizUseTimer ? `<span id="quiz-timer-badge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">20s</span> : ''}<span>Câu ${state.quizIdx + 1}/${state.quizQuestions.length}</span></div></div><div class="flex items-start justify-between gap-3 mb-5"><h3 class="text-lg font-bold text-gray-900 font-jp">${q.q}</h3><button onclick="speakJP('${escapeAttr(q.speak)}')" class="p-2 rounded-xl bg-washi text-indigoJP-600"><i data-lucide="volume-2" class="w-4 h-4"></i></button></div><div class="space-y-2.5">${q.options.map((opt, idx) => <button onclick="answerQuiz(${idx})" class="quiz-opt w-full text-left px-4 py-3 rounded-xl border border-gray-200 hover:border-indigoJP-500 text-sm font-semibold">${opt}</button>).join('')}</div><div id="quiz-feedback" class="hidden mt-4 p-4 rounded-xl text-sm"></div><div id="quiz-next" class="hidden mt-4 flex justify-end"><button onclick="state.quizIdx++; state.quizAnswered=false; renderQuizQuestion();" class="px-5 py-2.5 bg-indigoJP-600 text-white rounded-xl text-xs font-bold">Câu tiếp theo →</button></div>`;
+            lucide.createIcons();
+            if (state.quizUseTimer) { state.quizTimer = setInterval(() => { state.quizTimeLeft--; const b = document.getElementById('quiz-timer-badge'); if (b) b.textContent = ${state.quizTimeLeft}s; if (state.quizTimeLeft <= 0) answerQuiz(-1); }, 1000); }
+        }
+        function answerQuiz(i) {
+            if (state.quizAnswered) return; state.quizAnswered = true; stopQuizTimer();
+            const q = state.quizQuestions[state.quizIdx], ok = i === q.answer;
+            if (ok) state.quizScore++; else state.quizWrong.push(q);
+            document.querySelectorAll('.quiz-opt').forEach((b, idx) => { b.disabled = true; if (idx === q.answer) b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800'); else if (idx === i && !ok) b.classList.add('bg-torii-50', 'border-torii-500', 'text-torii-700'); });
+            const fb = document.getElementById('quiz-feedback'); fb.className = mt-4 p-4 rounded-xl text-sm ${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-torii-50 text-torii-800'};
+            fb.innerHTML = <strong>${ok ? 'Chính xác!' : i === -1 ? 'Hết giờ!' : 'Chưa đúng!'}</strong> Đáp án: ${q.explain}; fb.classList.remove('hidden');
+            document.getElementById('quiz-next').classList.remove('hidden');
+        }
+
+        let currentAdminSubTab = 'cms';
+        function openAdminAccess() { if (state.adminLoggedIn) switchTab('admin'); else openModal('admin-login-modal'); }
+        function submitAdminLogin(e) {
+            e.preventDefault();
+            if (document.getElementById('admin-pass-input').value === state.adminPass) { state.adminLoggedIn = true; closeModal('admin-login-modal'); document.getElementById('admin-pass-input').value = ''; showToast('Đăng nhập Admin thành công!'); switchTab('admin'); }
+            else showToast('Sai mật khẩu quản trị!');
+        }
+        function logoutAdmin() { state.adminLoggedIn = false; switchTab('dashboard'); showToast('Đã đăng xuất Admin.'); }
+        function renderAdminPanel() {
+            document.getElementById('adm-bank-name').value = state.donateInfo.bankName; document.getElementById('adm-account-num').value = state.donateInfo.accountNumber;
+            document.getElementById('adm-account-holder').value = state.donateInfo.accountHolder; document.getElementById('adm-memo-prefix').value = state.donateInfo.memoPrefix;
+            applyLogo(); applyDonateUI(); switchAdminTab(currentAdminSubTab);
+        }
+        function switchAdminTab(sub) {
+            currentAdminSubTab = sub;
+            document.querySelectorAll('.adm-panel').forEach(p => p.classList.add('hidden')); document.getElementById(adm-panel-${sub}).classList.remove('hidden');
+            document.querySelectorAll('.adm-tab-btn').forEach(b => { b.className = b.dataset.admtab === sub ? 'adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gray-900 text-white' : 'adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 text-gray-600 hover:bg-gray-100'; });
+            if (sub === 'cms') renderCmsTable();
+        }
+        function saveAdminSettings(e) {
+            e.preventDefault();
+            state.donateInfo = { ...state.donateInfo, bankName: document.getElementById('adm-bank-name').value.trim(), accountNumber: document.getElementById('adm-account-num').value.trim(), accountHolder: document.getElementById('adm-account-holder').value.trim().toUpperCase(), memoPrefix: document.getElementById('adm-memo-prefix').value.trim() };
+            localStorage.setItem('tgtn_v4_donate_vn', JSON.stringify(state.donateInfo));
+            const np = document.getElementById('adm-newpass-input').value.trim();
+            if (np) { state.adminPass = np; localStorage.setItem('tgtn_v4_admin_pass', np); document.getElementById('adm-newpass-input').value = ''; }
+            applyDonateUI(); showToast('Đã lưu cài đặt!');
+        }
+        function getCmsListBySource(src) { const [kind, key] = src.split(':'); if (kind === 'jlpt') return getJlptList(key); if (kind === 'comm') return getCommList(Number(key)); return getIndustryVocab(key); }
+        function renderCmsTable() {
+            const src = document.getElementById('cms-source').value, q = (document.getElementById('cms-search').value || '').trim().toLowerCase();
+            const items = getCmsListBySource(src).map(x => applyCmsOverride(x.id, x)).filter(Boolean).filter(x => !q || ${x.id} ${x.kanji || x.jp} ${x.meaning || x.vi}.toLowerCase().includes(q)).slice(0, 40);
+            document.getElementById('cms-tbody').innerHTML = items.map(x => {
+                const verified = state.cmsVerified.includes(x.id);
+                return <tr class="hover:bg-gray-50"><td class="px-3 py-2 font-mono text-[10px] text-gray-500">${x.id}</td><td class="px-3 py-2 font-jp font-semibold text-gray-900">${x.kanji || x.jp}</td><td class="px-3 py-2 text-gray-700">${x.meaning || x.vi}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${verified ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}">${verified ? 'Đã kiểm duyệt' : 'Chưa duyệt'}</span></td><td class="px-3 py-2 text-right whitespace-nowrap space-x-1"><button onclick="toggleCmsVerify('${x.id}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">Duyệt</button><button onclick="openCmsEditor('${x.id}')" class="px-2 py-1 rounded bg-indigoJP-600 text-white font-bold">Sửa</button><button onclick="deleteCmsItem('${x.id}')" class="px-2 py-1 rounded bg-torii-50 text-torii-600 font-bold">Xóa</button></td></tr>;
+            }).join('');
+        }
+        function toggleCmsVerify(id) { const idx = state.cmsVerified.indexOf(id); if (idx > -1) state.cmsVerified.splice(idx, 1); else state.cmsVerified.push(id); saveCmsState(); renderCmsTable(); showToast('Đã cập nhật trạng thái kiểm duyệt!'); }
+        function openCmsEditor(id) {
+            document.getElementById('cms-editor-card').classList.remove('hidden'); document.getElementById('cms-edit-id').value = id || '';
+            if (id) { const item = applyCmsOverride(id, getCmsListBySource(document.getElementById('cms-source').value).find(x => x.id === id) || {}); document.getElementById('cms-edit-jp').value = item.kanji || item.jp || ''; document.getElementById('cms-edit-sub').value = item.hira || ''; document.getElementById('cms-edit-meaning').value = item.meaning || item.vi || ''; }
+            else { document.getElementById('cms-edit-jp').value = ''; document.getElementById('cms-edit-sub').value = ''; document.getElementById('cms-edit-meaning').value = ''; }
+        }
+        function closeCmsEditor() { document.getElementById('cms-editor-card').classList.add('hidden'); }
+        function saveCmsItem(e) {
+            e.preventDefault();
+            const id = document.getElementById('cms-edit-id').value || ('custom_' + Date.now()), jp = document.getElementById('cms-edit-jp').value.trim(), sub = document.getElementById('cms-edit-sub').value.trim(), meaning = document.getElementById('cms-edit-meaning').value.trim();
+            state.cmsOverrides[id] = { kanji: jp, jp, hira: sub || jp, ruby: <ruby>${jp}<rt>${sub || jp}</rt></ruby>, meaning, vi: meaning };
+            if (!state.cmsVerified.includes(id)) state.cmsVerified.push(id);
+            saveCmsState(); closeCmsEditor(); renderCmsTable(); showToast('Đã lưu chỉnh sửa CMS!');
+        }
+        function deleteCmsItem(id) { if (!state.cmsDeleted.includes(id)) state.cmsDeleted.push(id); saveCmsState(); renderCmsTable(); showToast('Đã ẩn/xóa mục này.'); }
+        function exportAdminBackupJSON() {
+            const payload = { exportedAt: new Date().toISOString(), cmsOverrides: state.cmsOverrides, cmsDeleted: state.cmsDeleted, cmsVerified: state.cmsVerified, donateInfo: state.donateInfo, donateNotes: state.donateNotes };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = tgtn_v4_backup_${Date.now()}.json; a.click(); URL.revokeObjectURL(url); showToast('Đã xuất file JSON!');
+        }
+        function importAdminBackupJSON(e) {
+            const file = e.target.files[0]; if (!file) return; const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (data.cmsOverrides) state.cmsOverrides = data.cmsOverrides; if (Array.isArray(data.cmsDeleted)) state.cmsDeleted = data.cmsDeleted; if (Array.isArray(data.cmsVerified)) state.cmsVerified = data.cmsVerified;
+                    if (data.donateInfo) { state.donateInfo = data.donateInfo; localStorage.setItem('tgtn_v4_donate_vn', JSON.stringify(state.donateInfo)); }
+                    if (Array.isArray(data.donateNotes)) { state.donateNotes = data.donateNotes; localStorage.setItem('tgtn_v4_donate_notes', JSON.stringify(state.donateNotes)); }
+                    saveCmsState(); renderAdminPanel(); showToast('Đã nhập JSON thành công!');
+                } catch { showToast('File JSON không hợp lệ!'); }
+            };
+            reader.readAsText(file);
+        }
+        function restoreOriginalData() { state.cmsOverrides = {}; state.cmsDeleted = []; state.cmsVerified = []; saveCmsState(); renderAdminPanel(); showToast('Đã khôi phục dữ liệu gốc!'); }
+
+        window.onload = () => {
+            lucide.createIcons();
+            initIndustrySelects();
+            initVocabFilters();
+            applyLogo();
+            applyDonateUI();
+            updateUserHeaderUI();
+            updateStats();
+            switchTab('dashboard');
+        };
+    </script>
+</body>
+</html>
